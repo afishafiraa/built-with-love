@@ -216,7 +216,6 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-agenda-venue { border-top: 1px solid #B39A7080; padding-top: 24px; text-align: center; }
 .ig-agenda-venue h3 { margin: 0; font: 500 22px/1.35 'Fraunces', Georgia, serif; }
 .ig-agenda-venue p { margin: 8px 0 20px; font-size: 13px; }
-.ig-agenda-venue .ig-text-action { margin-top: 6px; }
 .ig-countdown-note { position: relative; margin: 38px auto 0; width: min(100%, 350px); }
 .ig-countdown-paper { position: relative; padding: 24px 10px 20px; transform: rotate(-1.5deg); background: #E9D8B6; color: #3E352C; border: 1px solid #887B64; border-radius: 2% 1% 3% 1%; box-shadow: 3px 4px 0 #21241C28; }
 .ig-countdown-paper::before { content: ''; position: absolute; width: 72px; height: 23px; top: -12px; left: calc(50% - 36px); background: #FFF9EF9E; border-inline: 1px dashed #B39A70; transform: rotate(4deg); }
@@ -230,6 +229,7 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-location { padding: 4px 26px 52px; text-align: center; }
 .ig-location > p { margin: 12px auto 20px; max-width: 340px; font-size: 13px; }
 .ig-map-frame { height: 230px; overflow: hidden; border: 6px solid #FFF9EF; outline: 1px solid #C9B38C; background: #E4DECD; }
+.ig-theatre .ig-map-action { display: inline-flex; align-items: center; justify-content: center; margin-top: 24px; background: var(--garden-card); color: var(--garden-deep); border-color: var(--garden-card); }
 
 .ig-story { padding: 74px 26px 46px; }
 .ig-story-chapters { position: relative; padding: 104px 0 0 48px; }
@@ -309,20 +309,50 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-theatre .ig-closing-family { margin-top: 10px; font: 500 12px/1.6 var(--f-ui); }
 .ig-theatre .ig-closing-footer > div { font: 500 12px/1.6 var(--f-ui); }
 .ig-modal-scrim { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 0; background: #21241C99; animation: vScrim .25s both; }
+.ig-gift-sheet {
+  position: relative; max-height: 84%; overflow-y: auto; overscroll-behavior-y: contain;
+  background: var(--garden-paper); border-radius: 26px 26px 0 0; padding: 20px 22px 28px;
+  animation: vSheet .42s cubic-bezier(.2,.9,.25,1) both;
+  translate: 0 var(--sheet-drag-y, 0px); transition: translate .22s ease-out;
+}
+.ig-gift-sheet.is-dragging { transition: none; user-select: none; -webkit-user-select: none; }
+.ig-gift-sheet.is-dismissing { pointer-events: none; }
+.ig-sheet-handle { width: 42px; height: 4px; border-radius: 2px; background: #33302A2E; margin: 0 auto 16px; }
 .ig-gift-note { margin: 18px 0 0; font-size: 13px; line-height: 1.8; text-align: center; }
 .ig-theatre .ig-sheet-heading .bl-display { font-family: 'Fraunces', Georgia, serif; font-size: 30px; }
 .ig-theatre .ig-gift-card-head span { font-size: 12px !important; line-height: 1.5 !important; letter-spacing: .03em !important; opacity: 1 !important; }
 
 /* One reveal owner; section entrances stay separate from ambient petals. */
 @media (prefers-reduced-motion: no-preference) {
-  .ig-reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
-  .ig-portrait-card.ig-reveal { transform: translateX(-22px) rotate(-1deg); }
-  .ig-person-bride.ig-reveal { transform: translateX(22px) rotate(1deg); }
-  .ig-agenda.ig-reveal { transform: translateY(30px) scale(.96); transition-duration: .9s; }
-  .ig-map-frame.ig-reveal { transform: translateY(20px) scale(.97); }
-  .ig-countdown-note.ig-reveal { transform: translateY(20px) rotate(3deg); }
-  .ig-section-heading.ig-reveal { transform: translateY(16px); }
+  .ig-reveal {
+    --reveal-fade: 2s; --reveal-travel: 3.2s;
+    opacity: 0; transform: translateY(24px);
+    transition: opacity var(--reveal-fade) ease, transform var(--reveal-travel) cubic-bezier(.22,.55,.35,1);
+  }
+  .ig-portrait-card.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 3.8s; transform: translateX(-22px) rotate(-1deg); }
+  .ig-person-bride.ig-reveal { transform: translateX(22px) rotate(1deg); transition-delay: .2s; }
+  .ig-agenda.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 4.4s; transform: translateY(30px) scale(.96); }
+  .ig-map-frame.ig-reveal { --reveal-travel: 3.6s; transform: translateY(20px) scale(.97); }
+  .ig-countdown-note.ig-reveal { --reveal-travel: 3.8s; transform: translateY(20px) rotate(3deg); }
+  .ig-quote-paper.ig-reveal { --reveal-travel: 3.6s; }
+  .ig-closing-copy.ig-reveal { --reveal-fade: 2.4s; --reveal-travel: 4.2s; }
+  .ig-section-heading.ig-reveal, .ig-form-heading.ig-reveal { --reveal-travel: 2.8s; transform: translateY(16px); }
+  /* Story pins stay attached to the thread while the writing unfolds. */
+  .ig-chapter.ig-reveal { transform: none; }
+  :is(.ig-section-heading, .ig-form-heading).ig-reveal > :is(h2, p),
+  .ig-chapter.ig-reveal > :is(.ig-chapter-year, h3, p, .bl-orn) {
+    opacity: 0; transform: translateY(12px);
+    transition: opacity 2s ease, transform 2.8s cubic-bezier(.22,.55,.35,1);
+  }
+  :is(.ig-section-heading, .ig-form-heading).ig-reveal > h2,
+  .ig-chapter.ig-reveal > h3 { transition-delay: .2s; }
+  :is(.ig-section-heading, .ig-form-heading).ig-reveal > p,
+  .ig-chapter.ig-reveal > p { transition-delay: .4s; }
+  .ig-chapter.ig-reveal > .bl-orn { transition-delay: .6s; }
   .ig-reveal.is-visible { opacity: 1; transform: none; }
+  :is(.ig-section-heading, .ig-form-heading).ig-reveal.is-visible > :is(h2, p),
+  .ig-chapter.ig-reveal.is-visible > :is(.ig-chapter-year, h3, p, .bl-orn) { opacity: 1; transform: none; }
+  .ig-reveal:focus-within { opacity: 1; transform: none; transition: none; }
 }
 @keyframes gardenCueBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 @keyframes gardenTitle { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

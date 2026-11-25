@@ -1,0 +1,46 @@
+# Fitur dan batasan saat ini
+
+Ditinjau dari source pada 25 November 2026, termasuk revisi UI dalam commit yang menyertakan dokumen ini. Status deployment, DNS, dan layanan eksternal perlu diperiksa tersendiri melalui [panduan operasional](production-configuration.md).
+
+## Pengalaman tamu
+
+| Bagian | Perilaku yang tersedia |
+| --- | --- |
+| Link pribadi | Dashboard membuat `?to=Nama+Tamu&ref=<6-karakter>`. Label nama pada URL dibatasi 20 karakter Unicode; nama lengkap tetap disimpan dan ditampilkan dari record server. `ref` menentukan identitas undangan. Format `?to=slug-token8digit` lama tetap didukung. |
+| Akses | Root tanpa link tamu dan link tidak valid tidak membuka konten pribadi. Link yang sama dapat digunakan lintas perangkat. Memiliki link berarti dapat mengakses undangan tersebut; tidak ada verifikasi identitas penerima. |
+| Sampul | Poster amplop tertutup, nama tamu, dan tombol buka. Ketukan memutar animasi amplop, kemudian transisi kertas menuju hero. Nama dan tanggal terpisah di sampul dihilangkan; tulisan yang tertanam di video dipertahankan. |
+| Hero dan section | Hero watercolor, ilustrasi pasangan, dua portrait dengan frame seukuran, quote, countdown lengkap hingga detik, acara, lokasi, cerita benang merah, RSVP, ucapan, tanda kasih, dan penutup. Hero memakai fade bertahap; reveal scroll berlangsung sekitar 2–4,4 detik dan diputar sekali. Reduced motion menonaktifkan animasi. |
+| Bahasa | Tombol bulat ID/EN tersedia pada sampul dan isi. Copy, tanggal, parkir, dan cerita mendukung dua bahasa. Cerita EN memakai field EN, lalu fallback cerita bawaan. Sapaan `Bapak/Ibu` pada nama orang tua menjadi `Mr./Mrs.` dalam EN. Nama dan gelar lainnya tetap dipertahankan. |
+| Acara dan lokasi | Tombol utama acara menyimpan tanggal melalui Google Calendar. Tombol buka peta berada di bawah peta lokasi. Belum ada unduhan kalender `.ics`. |
+| Musik | Audio mulai saat hero ditampilkan. Tamu dapat play/pause; musik dijeda saat tab/halaman ditinggalkan dan dicoba lanjut saat kembali jika sebelumnya aktif. Browser dapat memerlukan interaksi kembali ketika autoplay dibatasi. Mendukung file audio, upload, YouTube, dan fallback nada sintetis. |
+| RSVP | Hadir/tidak hadir dan jumlah 1–2 orang per undangan. Jawaban disimpan di server dan dimuat pada perangkat lain. Jawaban gagal kirim disimpan di outbox browser untuk dicoba kembali saat koneksi/halaman aktif. |
+| Ucapan | Maksimal dua ucapan per undangan, ditegakkan server. Daftar tampil empat ucapan per halaman dengan navigasi ikon dan penyegaran berkala. Keterangan kuota tidak muncul sebelum batas tercapai. Admin dapat menyembunyikan, menampilkan, atau menghapus ucapan. |
+| Amplop digital | Rekening/alamat tampil hanya bila diisi. Modal menyediakan salin nomor/alamat, close, tap luar, Escape, dan swipe down saat konten berada di posisi paling atas. Isi modal tetap dapat di-scroll. Fokus keyboard dijaga di dalam dialog dan dikembalikan saat ditutup. Tidak ada pembayaran langsung. |
+| Hari H | Kartu praktis muncul pada tanggal acara menurut `Asia/Jakarta`, atau melalui preview Hari H. Berisi jadwal, alamat, peta, salin alamat, parkir/kontak opsional, serta QR bagi tamu yang RSVP hadir. |
+| Share preview | Metadata server memakai judul dinamis `Wedding Invitation {Groom} & {Bride}` dari konfigurasi terbit dan logo `/share-logo-v1.png`. Platform berbagi mengelola cache preview sendiri. |
+
+## Alat pengelola
+
+| Halaman | Fitur |
+| --- | --- |
+| Dashboard | Tambah/edit/hapus tamu, cari nama/nomor/ref, filter status, pagination 30/50/100, ringkasan undangan/RSVP/kursi/check-in, ekspor CSV, QR, serta moderasi ucapan. |
+| Pesan undangan | Preview ID/EN menentukan isi yang disalin atau dibuka di WhatsApp. Nomor opsional; isi pesan dan link tetap bisa dibagikan lewat kanal lain. Nomor dengan awalan `+` mempertahankan kode negara; `08…` dinormalisasi menjadi kode Indonesia. |
+| Status pengiriman | Toggle manual menandai undangan sudah dikirim melalui WhatsApp, email, DM, atau kanal lain. Membuka WhatsApp atau menyalin pesan tidak membuktikan pesan terkirim; pengelola mengonfirmasinya sendiri. Antrean WhatsApp memuat tamu bernomor valid yang belum ditandai terkirim. |
+| Studio | Edit konten, cerita ID/EN, jadwal, lokasi, logistik, hadiah, font, hashtag, musik, foto, dan ornamen per slot. Draf otomatis tersimpan di browser; preview mengikuti draf. Publish mengubah konfigurasi semua tamu. Riwayat, perbandingan field, dan pemulihan versi tersedia. |
+| Check-in | Kamera, unggah gambar QR, atau link `/checkin?g=<kode>`. Petugas melihat nama lalu mengonfirmasi. Pemindaian ulang mempertahankan waktu check-in pertama di database. |
+
+Studio, Dashboard, dan check-in memakai satu sesi admin delapan jam dengan cookie HttpOnly, CSRF, dan pemeriksaan same-origin. Tidak ada role petugas terpisah.
+
+## Batasan produk
+
+- Angka check-in adalah jumlah record undangan yang tercatat hadir, bukan jumlah orang aktual di pintu. Jumlah kursi berasal dari RSVP.
+- Belum ada pencarian nama di scanner, pemberitahuan khusus scan duplikat, undo check-in, atau mode check-in offline.
+- Belum ada pengingat RSVP khusus, pengiriman pesan otomatis, impor CSV, atau pemeriksaan duplikasi tamu saat impor.
+- Belum ada galeri atau upload foto oleh tamu. Tidak ada OTP atau pembatasan akses ke satu browser.
+- Daftar di atas menjelaskan batasan; bukan daftar fitur yang telah disetujui untuk dikerjakan.
+
+## Data dan media
+
+Database runtime adalah Supabase PostgreSQL. Tabel aplikasi mencakup `guests`, `wishes`, `events`, `invitation_config`, dan `invitation_config_versions`; bucket media adalah `invitation-assets` serta `invitation-audio`. Akses data tamu dan konfigurasi melalui Vercel Functions; credential database tetap di server. Upload audio menggunakan signed upload URL ke Storage.
+
+Aset amplop memakai sumber 720p dan hasil MP4 dengan matte transparansi yang direkonstruksi di canvas. Pengunjung tidak mengunduh sumber video 1080p. Dashboard, Studio, dan scanner dimuat terpisah dari bundle halaman tamu. Panduan memperbarui amplop ada di [operasional production](production-configuration.md#memperbarui-aset-amplop).

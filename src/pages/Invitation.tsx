@@ -12,6 +12,8 @@ import { fontVars } from '../config/fonts';
 import { isPreview, useConfig } from '../lib/config';
 import { copyText } from '../lib/clipboard';
 import { lockHeroLayout } from '../lib/hero-layout';
+import { formatParentNames } from '../lib/parent-names';
+import { bindSheetSwipeDismiss } from '../lib/sheet-swipe';
 import { useGuest } from '../lib/guest';
 import { useMusic } from '../lib/music';
 import { api, backendReady } from '../lib/api';
@@ -250,7 +252,7 @@ export default function Invitation() {
           <Seam from={SAGE} />
           {showDayCard && <DayCard cfg={cfg} t={t} lang={lang} dateLabel={dateLabel} guest={guest} />}
           <Quote t={t} />
-          <Couple cfg={cfg} t={t} />
+          <Couple cfg={cfg} t={t} lang={lang} />
           <Seam from={PAPER} />
           <EventLocation cfg={cfg} t={t} dateLabel={dateLabel} lang={lang} />
           <Seam from={SAGE} />
@@ -477,7 +479,7 @@ function Quote({ t }: { t: Copy }) {
   );
 }
 
-function Couple({ cfg, t }: S) {
+function Couple({ cfg, t, lang }: S & { lang: Lang }) {
   const people = [
     { key: 'groom', photo: 'v-groom', fallback: 'v-groom-illustration', name: cfg.groomFull, role: t.sonOf, parents: cfg.groomParents, instagram: cfg.groomInstagram },
     { key: 'bride', photo: 'v-bride', fallback: 'v-bride-illustration', name: cfg.brideFull, role: t.daughterOf, parents: cfg.brideParents, instagram: cfg.brideInstagram }
@@ -501,7 +503,7 @@ function Couple({ cfg, t }: S) {
             <div className="ig-portrait-copy">
               <h3 className="bl-full-name">{person.name}</h3>
               <div className="ig-portrait-role">{person.role}</div>
-              <div className="ig-portrait-parents">{person.parents}</div>
+              <div className="ig-portrait-parents">{formatParentNames(person.parents, lang)}</div>
               <IgButton handle={person.instagram} align="left" />
             </div>
           </article>
@@ -636,8 +638,7 @@ function Events({ cfg, t, dateLabel, lang }: S & { dateLabel: string; lang: Lang
         {ceremony('II', t.resepsiLabel, t.resepsiName, r)}
         <div className="ig-agenda-venue">
           <h3>{cfg.venue}</h3><p>{cfg.city}</p>
-          <a className="bl-btn ig-primary-action" href={'https://www.google.com/maps/search/?api=1&query=' + q} target="_blank" rel="noopener noreferrer">{t.todayMap}</a>
-          <a href={calendarHref} target="_blank" rel="noopener noreferrer" className="ig-text-action">{t.saveDate}</a>
+          <a className="bl-btn ig-primary-action" href={calendarHref} target="_blank" rel="noopener noreferrer">{t.saveDate}</a>
         </div>
       </div>
     </div>
@@ -722,6 +723,7 @@ function Location({ cfg, t }: S) {
       <div className="ig-map-frame">
         <iframe src={'https://maps.google.com/maps?q=' + q + '&z=15&output=embed'} title={t.locKicker} width="480" height="240" style={{ width: '100%', height: '100%', border: 0 }} loading="lazy" referrerPolicy="no-referrer" />
       </div>
+      <a className="bl-btn ig-secondary-action ig-map-action" href={'https://www.google.com/maps/search/?api=1&query=' + q} target="_blank" rel="noopener noreferrer">{t.todayMap}</a>
     </div>
   );
 }
@@ -1054,9 +1056,13 @@ function GiftSection({ cfg, t, onOpen }: S & { onOpen: () => void }) {
 function GiftSheet({ cfg, t, lang, onClose }: S & { lang: Lang; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useEffect(() => {
+    if (sheetRef.current) return bindSheetSwipeDismiss(sheetRef.current, () => onCloseRef.current());
+  }, []);
   useEffect(() => {
     const previousFocus = document.getElementById('gift-open');
     closeRef.current?.focus();
@@ -1085,8 +1091,8 @@ function GiftSheet({ cfg, t, lang, onClose }: S & { lang: Lang; onClose: () => v
     <div ref={dialogRef} className="bl-col" role="dialog" aria-modal="true" aria-label={t.giftTitle}
       style={{ position: 'fixed', top: 0, bottom: 0, zIndex: 88, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <button className="ig-modal-scrim" type="button" tabIndex={-1} aria-label={lang === 'en' ? 'Close gift details' : 'Tutup detail hadiah'} onClick={onClose} />
-      <div style={{ position: 'relative', maxHeight: '84%', overflowY: 'auto', background: PAPER, borderRadius: '26px 26px 0 0', padding: '20px 22px 28px', animation: 'vSheet .42s cubic-bezier(.2,.9,.25,1) both' }}>
-        <div style={{ width: 42, height: 4, borderRadius: 2, background: 'rgba(51,48,42,.18)', margin: '0 auto 16px' }} />
+      <div ref={sheetRef} className="ig-gift-sheet">
+        <div className="ig-sheet-handle" aria-hidden="true" />
         <div className="ig-sheet-heading">
           <div>
             <div style={{ font: "500 10.5px/1 var(--f-ui)", letterSpacing: '.08em', textTransform: 'uppercase', color: RED }}>{t.giftKicker}</div>

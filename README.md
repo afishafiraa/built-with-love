@@ -1,112 +1,70 @@
 # Undangan Pernikahan
 
-Undangan digital React/Vite dengan Vercel Functions sebagai security boundary dan satu project Supabase PostgreSQL + Storage sebagai backend production.
+Undangan digital React/TypeScript dan Vite, dengan Vercel Functions serta Supabase PostgreSQL + Storage. Domain undangan: https://hanif-afi.my.id.
 
 ## Menjalankan aplikasi
 
+Gunakan Node.js 22.6+ untuk menjalankan skrip pengujian TypeScript.
+
 ```bash
+npm ci
 cp .env.example .env
-npm install
-npm run dev:full
 ```
 
-`npm run dev:full` menjalankan frontend dan `/api/*`, sehingga login, Dashboard, Studio, RSVP, ucapan, upload, dan check-in dapat diuji lokal. `npm run dev` hanya cocok untuk review visual jika `VITE_DEMO_MODE=true`.
-
-## Environment
-
-Server-only, wajib di lokal dan Vercel:
-
-- `SUPABASE_URL`
-- `SUPABASE_SECRET_KEY`
-- `ADMIN_PASSWORD_HASH`
-- `SESSION_SECRET` (minimal 32 karakter acak)
-- `CRON_SECRET` (minimal 32 karakter acak; dikirim otomatis oleh Vercel Cron)
-
-Opsional: `KEEPALIVE_SECRET` hanya diperlukan jika endpoint keep-alive juga akan
-dipanggil dari VPS.
-
-Browser-visible, opsional: `VITE_DEMO_MODE=true` hanya untuk demo visual lokal; hapus atau set `false` di production.
-
-Jangan pernah memberi prefix `VITE_` pada credential server. Detail setup dan smoke test ada di [konfigurasi production](docs/production-configuration.md).
-
-Untuk memakai password admin pilihan sendiri, jalankan `npm run security:set-password`, lalu salin hash yang dihasilkan ke `ADMIN_PASSWORD_HASH`. Password asli tidak disimpan di source code atau environment.
-
-## Menjaga Supabase Free tetap aktif
-
-Setelah project di-resume melalui Supabase Dashboard, deploy aplikasi dengan
-`CRON_SECRET` yang kuat. Nilai acak dapat dibuat bersama credential lain dengan
-`npm run security:generate`. Vercel Cron sudah dijadwalkan melalui `vercel.json`
-untuk membaca satu konfigurasi Supabase setiap hari pukul 03:17 UTC. Jangan
-menaruh secret di source code, URL, atau environment frontend.
-
-### Cadangan melalui VPS
-
-VPS tidak diperlukan untuk jadwal harian di atas. Jika ingin menjalankan
-keep-alive lebih sering dari VPS, tambahkan `KEEPALIVE_SECRET` terpisah di
-environment production lalu gunakan konfigurasi berikut.
-
-Di VPS, simpan konfigurasi berikut sebagai `/etc/wedding-invitation/keepalive.env`
-dan batasi aksesnya dengan `chmod 600`:
+Untuk pratinjau visual, biarkan `VITE_DEMO_MODE=true` lalu jalankan:
 
 ```bash
-KEEPALIVE_URL=https://domain-undangan.example
-KEEPALIVE_SECRET=nilai-yang-sama-dengan-environment-production
+npm run dev
 ```
 
-Buat `/usr/local/bin/wedding-supabase-keepalive`:
+Buka `/?preview=1`. Preview mengikuti draf Studio di browser yang sama dan tidak menyimpan RSVP atau ucapan ke server.
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-source /etc/wedding-invitation/keepalive.env
-curl --fail --silent --show-error --max-time 30 \
-  --header "Authorization: Bearer ${KEEPALIVE_SECRET}" \
-  "${KEEPALIVE_URL}/api/keep-alive"
-```
+Untuk pengujian full-stack, isi credential server pada `.env`, ubah `VITE_DEMO_MODE=false`, lalu jalankan `npm run dev:full`. Vite biasa tidak menyediakan endpoint `/api/*`.
 
-Setelah file executable dengan `chmod 700`, jalankan sekali untuk memastikan
-responsnya `{"ok":true,...}`. Kemudian tambahkan cron berikut melalui
-`sudo crontab -e` agar ada aktivitas database tiga kali sehari:
+## Panduan
 
-```cron
-17 */8 * * * /usr/local/bin/wedding-supabase-keepalive >> /var/log/wedding-supabase-keepalive.log 2>&1
-```
+| Dokumen | Isi |
+| --- | --- |
+| [Fitur saat ini](docs/current-features.md) | Alur tamu, Dashboard, Studio, check-in, serta batasan produk. |
+| [Operasional production](docs/production-configuration.md) | Environment, migration, deploy, domain, monitoring, dan pemulihan. |
 
-Keep-alive mengurangi risiko project Free dipause karena tidak aktif, tetapi
-bukan jaminan layanan. Untuk workload production yang harus selalu tersedia,
-gunakan plan Supabase yang tidak menerapkan auto-pause.
+Dokumentasi disesuaikan dengan source pada 25 November 2026. Proposal fitur yang dibatalkan dan laporan revisi desain yang sudah digantikan tidak menjadi backlog aktif.
 
 ## Rute
 
 | Rute | Fungsi |
 | --- | --- |
-| `/?to=slug-token8digit` | Undangan pribadi dengan token tervalidasi |
-| `/studio` | Edit, preview, upload aset, dan publish konfigurasi |
-| `/dashboard` | Tamu, RSVP, WhatsApp, ucapan, QR, dan CSV |
-| `/checkin` | Scan/unggah QR untuk check-in |
-| `/?preview=1` | Preview draf Studio |
+| `/?to=Nama+Tamu&ref=ABC234` | Bentuk link pribadi; nama hanya label, `ref` diverifikasi server. Contoh ini bukan token tamu aktif. |
+| `/?to=slug-token8digit` | Format link lama yang tetap didukung. |
+| `/?preview=1` | Pratinjau draf lokal tanpa link tamu. |
+| `/dashboard` | Daftar tamu, pesan undangan, RSVP, ucapan, QR, dan ekspor CSV. |
+| `/studio` | Konten, aset, preview, publikasi, dan riwayat konfigurasi. |
+| `/checkin` | Scan/unggah QR dan konfirmasi kehadiran oleh admin. |
 
-Rute admin memakai session cookie, CSRF, dan same-origin API. Credential Supabase tidak pernah dikirim ke browser.
+Tautan tamu dibuat melalui Dashboard. Link personal dapat dibuka di beberapa perangkat; tidak ada OTP atau penguncian browser.
 
-## Struktur penting
+## Struktur source
 
 | Path | Isi |
 | --- | --- |
-| `src/pages/` | Invitation, Studio, Dashboard, dan CheckIn |
-| `src/lib/api.ts` | Client same-origin `/api/public` dan `/api/admin` |
-| `api/` + `server/` | Auth, validation, rate limit, dan akses Supabase server-only |
-| `src/config/` | Placeholder, teks ID/EN, font, dan slot aset |
-| `src/styles/blossom.css` | Layout, tema, motion, fallback browser, dan reduced-motion |
-| `supabase/migrations/` | Schema production, RPC, constraint, RLS, dan bucket |
-| `public/assets/` | Aset visual yang masih tersedia di Studio |
+| `src/pages/` | Halaman tamu dan pengelola. |
+| `src/components/` | Pemutar amplop, navigasi, dan gerbang login admin. |
+| `src/styles/garden-theatre.css` | Tema watercolor aktif dan animasi scroll. |
+| `src/styles/blossom.css` | Layout dasar dan fallback. |
+| `src/config/` | Konten contoh, copy ID/EN, font, musik, dan slot aset. |
+| `src/lib/` | API client, link tamu, musik, outbox RSVP, dan gestur modal. |
+| `api/`, `server/`, `shared/` | Endpoint, sesi admin, validasi, database, metadata share, dan referensi tamu. |
+| `supabase/migrations/` | Schema, RPC, constraint, RLS, dan bucket Storage. |
+| `assets/source/`, `public/assets/` | Sumber amplop dan aset yang disajikan ke browser. |
 
-Data asli dipublish dari `/studio`. Untuk override visual lokal saja, salin `src/config/invitation.local.example.ts` menjadi `src/config/invitation.local.ts`; file tersebut di-ignore Git dan tidak dipakai production.
+Konten asli diterbitkan dari Studio. Untuk override visual lokal, salin `src/config/invitation.local.example.ts` menjadi `src/config/invitation.local.ts`; file ini di-ignore Git dan tidak dipakai pada build production.
 
-## Verifikasi sebelum production
+## Pemeriksaan
 
 ```bash
-npm run check:database
 npm run preflight
 ```
 
-`preflight` menjalankan lint, typecheck server, pemeriksaan kontrak API, build, dan audit kebocoran credential. Rencana yang belum diterapkan tersedia di [docs](docs/README.md).
+Menjalankan lint, typecheck server, kontrak API, tes otomatis, build, dan pemeriksaan kebocoran credential ke frontend. `npm run check:database` adalah pemeriksaan read-only terpisah yang memakai credential di `.env` dan mengakses database yang dikonfigurasi.
+
+Build dapat memperingatkan bahwa `/fonts/display.*` tidak ada. Berkas tersebut hanya diperlukan bila memilih font custom di Studio; lihat [panduan font](public/fonts/README.txt). Lisensi font tetap disertakan di repository.
