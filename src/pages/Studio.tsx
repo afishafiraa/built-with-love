@@ -37,7 +37,7 @@ type Key = Exclude<keyof WeddingConfig, 'assets' | 'template' | 'lang'>;
 type Field = { key: Key; label: string; ph?: string; note?: string; area?: boolean; wide?: boolean; options?: { value: string; label: string }[] };
 
 const GROUPS: { title: string; hint: string; isLang?: boolean; musicUpload?: boolean; photos?: string[]; fields: Field[] }[] = [
-  { title: 'Mempelai', hint: 'Nama, foto & orang tua', photos: ['v-groom', 'v-bride', 'v-cover-round'], fields: [
+  { title: 'Mempelai', hint: 'Nama, ilustrasi & orang tua', photos: ['v-groom-illustration', 'v-bride-illustration'], fields: [
     { key: 'groomName', label: 'Nama panggilan pria', ph: 'Ave' },
     { key: 'brideName', label: 'Nama panggilan wanita', ph: 'Mumu' },
     { key: 'groomFull', label: 'Nama lengkap pria' },
@@ -367,7 +367,7 @@ function StudioInner() {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,160px))', gap: 14 }}>
                       {g.photos.map(slot => <SlotCard key={slot} def={SLOT_DEF[slot]} url={cfg.assets[slot] || ''} onSet={url => setAsset(slot, url)} onPick={() => {}} />)}
                     </div>
-                    <div style={{ marginTop: 8, font: "200 11px/1.6 'Archivo'", opacity: .6 }}>Klik foto untuk mengganti (atau tarik file ke kotaknya). Foto potret otomatis dipusatkan ke wajah bagian atas. {UPLOAD_NOTE[uploadMode]}</div>
+                    <div style={{ marginTop: 8, font: "200 11px/1.6 'Archivo'", opacity: .6 }}>Gunakan ilustrasi karakter dengan latar transparan. Kedua karakter tampil bersebelahan tanpa frame; foto mempelai lama tidak ditampilkan. {UPLOAD_NOTE[uploadMode]}</div>
                   </div>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 14, marginTop: 16 }}>
@@ -539,7 +539,7 @@ function SlotCard({ def, url, onSet, onPick }: { def: SlotDef; url: string; onSe
   const [err, setErr] = useState('');
   const [over, setOver] = useState(false);
   const src = url || SLOT_SRC[def.slot] || '';
-  const kindLabel = { orn: 'Ornamen', photo: 'Foto', petal: 'Kelopak' }[def.kind];
+  const kindLabel = { orn: 'Ornamen', photo: 'Foto', petal: 'Kelopak', illustration: 'Ilustrasi' }[def.kind];
 
   const take = async (file?: File | null) => {
     if (!file) return;
@@ -565,7 +565,7 @@ function SlotCard({ def, url, onSet, onPick }: { def: SlotDef; url: string; onSe
       <div style={{ font: "300 11px/1.4 'Archivo'", opacity: .75, textWrap: 'pretty' } as CSSProperties}>{def.label}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ font: "400 10px/1 'Archivo'", letterSpacing: '.09em', textTransform: 'uppercase', opacity: .5, marginRight: 'auto' }}>{kindLabel}</span>
-        {def.kind !== 'photo' && <button type="button" onClick={onPick} style={linkBtn}>Koleksi</button>}
+        {def.kind !== 'photo' && def.kind !== 'illustration' && <button type="button" onClick={onPick} style={linkBtn}>Koleksi</button>}
         {url && <button type="button" onClick={() => onSet('')} style={{ ...linkBtn, color: RED }}>{def.kind === 'photo' ? 'Hapus' : 'Default'}</button>}
       </div>
       {err && <div style={{ font: "300 10.5px/1.4 'Archivo'", color: RED }}>{err}</div>}

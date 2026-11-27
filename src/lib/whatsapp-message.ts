@@ -5,22 +5,19 @@ export function formatInvitationMessage(guestName: string, link: string, c: Wedd
     return [
       'Dear ' + (guestName || 'Guest') + ',',
       '',
-      'Assalamualaikum Warahmatullahi Wabarakatuh.',
-      'With the grace and blessings of Allah SWT, we warmly invite you and your family to attend and bless the marriage of:',
+      'We are delighted to share the wonderful news of our upcoming wedding and would love to invite you to celebrate this special occasion with us.',
       '',
       '💍 ' + c.groomFull + ' & ' + c.brideFull,
       '',
-      'Please visit our invitation for the full details:',
+      'For further details about our wedding, please visit our invitation below:',
       link,
       '',
-      'It would be an honour and a joy to celebrate this special day with you and receive your prayers and blessings.',
+      'It would be our greatest pleasure to have you join us as we begin this new chapter of our lives. Your presence, warm wishes, and blessings would mean so much to us.',
       '',
-      'Please accept our apologies for sending this invitation by message. Thank you for your kind attention.',
+      'Thank you for being a part of our journey. We look forward to sharing this special moment with you.',
       '',
-      'With warm regards,',
-      c.groomName + ' & ' + c.brideName + '🤍',
-      '',
-      'Wassalamualaikum Warahmatullahi Wabarakatuh.'
+      'With love,',
+      c.groomName + ' & ' + c.brideName + '🤍'
     ].filter(line => line !== undefined).join('\n');
   }
   return [

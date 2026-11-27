@@ -49,14 +49,6 @@ function Orn({ slot, style, className, flip, eager = false, priority = false }: 
   );
 }
 
-function PortraitMedia({ photoSlot, fallbackSlot, alt }: { photoSlot: string; fallbackSlot: string; alt: string }) {
-  const assets = useContext(Assets);
-  const custom = assets[photoSlot];
-  const src = custom || slotSrc(assets, fallbackSlot);
-  if (!src) return null;
-  return <img className={'ig-portrait-media ' + (custom ? 'is-photo' : 'is-illustration')} src={src} alt={alt} width="318" height="395" loading="lazy" decoding="async" referrerPolicy="no-referrer" />;
-}
-
 function Monogram({ className = '' }: { className?: string }) {
   const assets = useContext(Assets);
   const src = slotSrc(assets, 'v-monogram');
@@ -66,10 +58,10 @@ function Monogram({ className = '' }: { className?: string }) {
 }
 
 function Seam({ from, orn = false }: { from: string; orn?: boolean }) {
-  const curve = 'M0,0 ' + 'q20,24 40,0 '.repeat(12);
+  const curve = 'M0,-2 V0 ' + 'q20,24 40,0 '.repeat(12);
   return (
     <div className="ig-section-seam" aria-hidden="true" style={{ background: from === PAPER ? SAGE : PAPER }}>
-      <svg viewBox="0 0 480 13" preserveAspectRatio="none"><path d={curve + 'L0,0 Z'} fill={from} /></svg>
+      <svg viewBox="0 0 480 13" preserveAspectRatio="none"><path d={curve + 'L480,-2 Z'} fill={from} /></svg>
       {orn && <Orn slot="orn-seam" style={{ width: '36%', height: 90, left: '50%', translate: '-50% 0', top: -45 }} />}
     </div>
   );
@@ -133,7 +125,7 @@ function fmtWhen(iso: string, t: Copy) {
 function useSectionReveal(active: boolean) {
   useEffect(() => {
     if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('.ig-section-heading, .ig-portrait-card, .ig-agenda, .ig-chapter, .ig-form-heading, .ig-countdown-note, .ig-quote-paper, .ig-map-frame, .ig-wish-form, .ig-closing-copy, .bl-day-card, .ig-gift'));
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.ig-section-heading, .ig-couple-characters, .ig-person-introduction, .ig-agenda, .ig-chapter, .ig-form-heading, .ig-countdown-note, .ig-quote-paper, .ig-map-frame, .ig-wish-form, .ig-closing-copy, .bl-day-card, .ig-gift'));
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
     }), { threshold: .08, rootMargin: '0px 0px -24px 0px' });
@@ -480,38 +472,44 @@ function Quote({ t }: { t: Copy }) {
 }
 
 function Couple({ cfg, t, lang }: S & { lang: Lang }) {
+  const assets = useContext(Assets);
   const people = [
-    { key: 'groom', photo: 'v-groom', fallback: 'v-groom-illustration', name: cfg.groomFull, role: t.sonOf, parents: cfg.groomParents, instagram: cfg.groomInstagram },
-    { key: 'bride', photo: 'v-bride', fallback: 'v-bride-illustration', name: cfg.brideFull, role: t.daughterOf, parents: cfg.brideParents, instagram: cfg.brideInstagram }
+    { key: 'groom', illustration: 'v-groom-illustration', name: cfg.groomFull, role: t.sonOf, parents: cfg.groomParents, instagram: cfg.groomInstagram, width: 1312, height: 1199 },
+    { key: 'bride', illustration: 'v-bride-illustration', name: cfg.brideFull, role: t.daughterOf, parents: cfg.brideParents, instagram: cfg.brideInstagram, width: 1154, height: 1363 }
   ];
   return (
     <section id="couple" tabIndex={-1} className="bl-sec ig-couple-section" data-screen-label="Mempelai">
-      <Orn slot="ig-floral-swag" className="ig-couple-swag" style={{ left: '50%', top: 8, translate: '-50% 0', width: 210, height: 110 }} />
+      <Orn slot="orn-cover-corner" className="ig-couple-corner ig-couple-corner-left" flip="xy" style={{ left: -24, top: 0, width: 128, height: 100 }} />
+      <Orn slot="orn-cover-corner" className="ig-couple-corner" flip="y" style={{ right: -24, top: 0, width: 128, height: 100 }} />
       <div className="ig-section-heading">
         <Kicker>{t.coupleKicker}</Kicker>
         <h2 className="ig-editorial-title">{t.coupleTitle}</h2>
         <p className="bl-batang">{t.coupleIntro}</p>
       </div>
-      <div className="ig-portrait-grid">
-        {people.map(person => (
-          <article key={person.key} className={'ig-portrait-card ig-person-' + person.key}>
-            <div className={'ig-portrait-art ig-portrait-' + person.key}>
-              <div className="ig-portrait-window">
-                <PortraitMedia photoSlot={person.photo} fallbackSlot={person.fallback} alt={person.name} />
-              </div>
-            </div>
-            <div className="ig-portrait-copy">
-              <h3 className="bl-full-name">{person.name}</h3>
-              <div className="ig-portrait-role">{person.role}</div>
-              <div className="ig-portrait-parents">{formatParentNames(person.parents, lang)}</div>
+      <div className="ig-couple-characters" aria-hidden="true">
+        <div className="ig-duo-portraits">
+          {people.map(person => (
+            <img key={person.key} className={'ig-duo-character ig-duo-' + person.key}
+              src={slotSrc(assets, person.illustration)} alt="" width={person.width} height={person.height}
+              loading="lazy" decoding="async" />
+          ))}
+        </div>
+        <Orn slot="ig-couple-wash" className="ig-duo-watercolor" style={{ left: '-7%', bottom: '-10%', width: '114%' }} />
+      </div>
+      <div className="ig-couple-introductions">
+        {people.map((person, index) => (
+          <div key={person.key}>
+            {index > 0 && <div className="ig-couple-ampersand" aria-hidden="true"><span /><b>&</b><span /></div>}
+            <article className="ig-person-introduction" aria-labelledby={'couple-' + person.key + '-name'}>
+              <h3 id={'couple-' + person.key + '-name'} className="ig-person-full-name">{person.name}</h3>
+              <p className="ig-person-role">{person.role}</p>
+              <p className="ig-person-parents">{formatParentNames(person.parents, lang)}</p>
               <IgButton handle={person.instagram} align="left" />
-            </div>
-          </article>
+            </article>
+          </div>
         ))}
       </div>
-      <div className="ig-couple-divider" aria-hidden="true">
-        <span /><Orn slot="ig-rose" style={{ inset: 0, width: '100%', height: '100%' }} /><span />
-      </div>
+      <Orn slot="ig-couple-flower" className="ig-couple-sprig" style={{ width: 76, height: 64 }} />
     </section>
   );
 }

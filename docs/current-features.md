@@ -1,6 +1,6 @@
 # Fitur dan batasan saat ini
 
-Ditinjau dari source pada 25 November 2026, termasuk revisi UI dalam commit yang menyertakan dokumen ini. Status deployment, DNS, dan layanan eksternal perlu diperiksa tersendiri melalui [panduan operasional](production-configuration.md).
+Ditinjau dari source pada 27 November 2026, termasuk revisi section Mempelai dalam commit yang menyertakan dokumen ini. Status deployment, DNS, dan layanan eksternal perlu diperiksa tersendiri melalui [panduan operasional](production-configuration.md).
 
 ## Pengalaman tamu
 
@@ -9,7 +9,7 @@ Ditinjau dari source pada 25 November 2026, termasuk revisi UI dalam commit yang
 | Link pribadi | Dashboard membuat `?to=Nama+Tamu&ref=<6-karakter>`. Label nama pada URL dibatasi 20 karakter Unicode; nama lengkap tetap disimpan dan ditampilkan dari record server. `ref` menentukan identitas undangan. Format `?to=slug-token8digit` lama tetap didukung. |
 | Akses | Root tanpa link tamu dan link tidak valid tidak membuka konten pribadi. Link yang sama dapat digunakan lintas perangkat. Memiliki link berarti dapat mengakses undangan tersebut; tidak ada verifikasi identitas penerima. |
 | Sampul | Poster amplop tertutup, nama tamu, dan tombol buka. Ketukan memutar animasi amplop, kemudian transisi kertas menuju hero. Nama dan tanggal terpisah di sampul dihilangkan; tulisan yang tertanam di video dipertahankan. |
-| Hero dan section | Hero watercolor, ilustrasi pasangan, dua portrait dengan frame seukuran, quote, countdown lengkap hingga detik, acara, lokasi, cerita benang merah, RSVP, ucapan, tanda kasih, dan penutup. Hero memakai fade bertahap; reveal scroll berlangsung sekitar 2–4,4 detik dan diputar sekali. Reduced motion menonaktifkan animasi. |
+| Hero dan section | Hero watercolor, dua karakter ilustrasi asli tanpa frame yang tampil bersebelahan pada section Mempelai. Bagian bawah karakter melebur ke sapuan watercolor transparan dengan bunga kecil. Pengenalan setiap mempelai tersusun vertikal dengan nama lengkap bergaya tulisan tangan, orang tua, dan Instagram. Foto mempelai lama tidak dirender. Section lain mencakup quote, countdown lengkap hingga detik, acara, lokasi, cerita benang merah, RSVP, ucapan, tanda kasih, dan penutup. Hero memakai fade bertahap; reveal scroll berlangsung sekitar 2–4,4 detik dan diputar sekali. Reduced motion menonaktifkan animasi. |
 | Bahasa | Tombol bulat ID/EN tersedia pada sampul dan isi. Copy, tanggal, parkir, dan cerita mendukung dua bahasa. Cerita EN memakai field EN, lalu fallback cerita bawaan. Sapaan `Bapak/Ibu` pada nama orang tua menjadi `Mr./Mrs.` dalam EN. Nama dan gelar lainnya tetap dipertahankan. |
 | Acara dan lokasi | Tombol utama acara menyimpan tanggal melalui Google Calendar. Tombol buka peta berada di bawah peta lokasi. Belum ada unduhan kalender `.ics`. |
 | Musik | Audio mulai saat hero ditampilkan. Tamu dapat play/pause; musik dijeda saat tab/halaman ditinggalkan dan dicoba lanjut saat kembali jika sebelumnya aktif. Browser dapat memerlukan interaksi kembali ketika autoplay dibatasi. Mendukung file audio, upload, YouTube, dan fallback nada sintetis. |
@@ -26,7 +26,7 @@ Ditinjau dari source pada 25 November 2026, termasuk revisi UI dalam commit yang
 | Dashboard | Tambah/edit/hapus tamu, cari nama/nomor/ref, filter status, pagination 30/50/100, ringkasan undangan/RSVP/kursi/check-in, ekspor CSV, QR, serta moderasi ucapan. |
 | Pesan undangan | Preview ID/EN menentukan isi yang disalin atau dibuka di WhatsApp. Nomor opsional; isi pesan dan link tetap bisa dibagikan lewat kanal lain. Nomor dengan awalan `+` mempertahankan kode negara; `08…` dinormalisasi menjadi kode Indonesia. |
 | Status pengiriman | Toggle manual menandai undangan sudah dikirim melalui WhatsApp, email, DM, atau kanal lain. Membuka WhatsApp atau menyalin pesan tidak membuktikan pesan terkirim; pengelola mengonfirmasinya sendiri. Antrean WhatsApp memuat tamu bernomor valid yang belum ditandai terkirim. |
-| Studio | Edit konten, cerita ID/EN, jadwal, lokasi, logistik, hadiah, font, hashtag, musik, foto, dan ornamen per slot. Draf otomatis tersimpan di browser; preview mengikuti draf. Publish mengubah konfigurasi semua tamu. Riwayat, perbandingan field, dan pemulihan versi tersedia. |
+| Studio | Edit konten, cerita ID/EN, jadwal, lokasi, logistik, hadiah, font, hashtag, musik, ilustrasi, dan ornamen per slot. Slot Mempelai memakai ilustrasi berlatar transparan; upload ilustrasi mempertahankan alpha. Draf otomatis tersimpan di browser; preview mengikuti draf. Publish mengubah konfigurasi semua tamu. Riwayat, perbandingan field, dan pemulihan versi tersedia. |
 | Check-in | Kamera, unggah gambar QR, atau link `/checkin?g=<kode>`. Petugas melihat nama lalu mengonfirmasi. Pemindaian ulang mempertahankan waktu check-in pertama di database. |
 
 Studio, Dashboard, dan check-in memakai satu sesi admin delapan jam dengan cookie HttpOnly, CSRF, dan pemeriksaan same-origin. Tidak ada role petugas terpisah.

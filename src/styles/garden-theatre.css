@@ -118,8 +118,9 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-bubble-nav a:active { transform: scale(.94); }
 .ig-bubble-nav a[aria-current] { background: var(--garden-deep); color: #FFF9EF; }
 .ig-bubble-nav a[aria-current] span { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.ig-section-seam { position: relative; height: 13px; margin-top: -1px; z-index: 20; }
-.ig-section-seam > svg { display: block; width: 100%; height: 13px; }
+/* The background overlaps the next section; the scallop remains 13px tall. */
+.ig-section-seam { position: relative; height: 15px; margin-top: -1px; margin-bottom: -2px; z-index: 20; }
+.ig-section-seam > svg { display: block; width: 100%; height: 13px; overflow: visible; }
 .ig-skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 12px; background: #FFF9EF; }
 .ig-skip-link:focus { top: 8px; }
 
@@ -171,24 +172,33 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-quote-paper { position: relative; padding: 68px 24px 32px; border: 1px solid #B49A6C80; border-radius: 130px 130px 4px 4px; }
 .ig-quote-paper::before { content: ''; position: absolute; inset: 7px; border: 1px solid #B49A6C45; border-radius: inherit; pointer-events: none; }
 .ig-quote blockquote { margin: 18px 0 0; font: 400 19px/1.8 'Fraunces', Georgia, serif; color: var(--garden-deep); }
-.ig-theatre .ig-couple-section { padding: 128px 24px 48px; }
-.ig-theatre .ig-couple-swag { top: 6px; opacity: .9; }
-.ig-theatre .ig-portrait-grid { display: grid; grid-template-columns: 1fr; gap: 34px; padding: 0; }
-.ig-theatre .ig-portrait-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 20px; padding: 0; text-align: left; }
-.ig-theatre .ig-portrait-art { width: 100%; aspect-ratio: 3 / 4; background: #DFE2D1; border: 6px solid #FFF9EF; border-radius: 130px 130px 6px 6px; outline: 1px solid #A8946D; }
-.ig-theatre .ig-portrait-art::after { content: ''; position: absolute; inset: 4px; border: 1px solid #A8946D80; border-radius: inherit; pointer-events: none; z-index: 5; }
-.ig-theatre .ig-portrait-window { inset: 0; width: 100%; height: 100%; }
-.ig-theatre .ig-portrait-media.is-illustration { transform: none; filter: none; object-position: center top; }
-.ig-theatre .ig-portrait-copy { display: flex; flex-direction: column; gap: 9px; min-width: 0; margin: 0; padding: 0; }
-.ig-theatre .ig-portrait-copy .bl-full-name { display: block; margin: 0; font-size: clamp(19px, 5vw, 24px); line-height: 1.2; }
-.ig-theatre .ig-portrait-role { font: 700 11px/1.5 var(--f-ui); letter-spacing: .05em; color: var(--garden-rose); }
-.ig-theatre .ig-portrait-parents { display: block; font: 500 13px/1.75 var(--f-body); opacity: 1; }
-.ig-theatre .ig-portrait-copy .bl-ig { margin: 0; align-self: start; padding: 7px 10px; font-size: 12px; }
-.ig-person-bride .ig-portrait-art { grid-column: 2; grid-row: 1; }
-.ig-person-bride .ig-portrait-copy { grid-column: 1; grid-row: 1; text-align: left; }
-.ig-person-bride .ig-portrait-copy .bl-ig { align-self: start; }
-.ig-theatre .ig-portrait-copy > * { width: 100%; }
-.ig-theatre .ig-portrait-copy .bl-ig { width: auto; max-width: 100%; }
+.ig-theatre .ig-couple-section { padding: 86px 24px 38px; }
+.ig-couple-corner { opacity: .68; }
+.ig-theatre .ig-couple-section .ig-section-heading { margin-bottom: 0; }
+.ig-theatre .ig-couple-section .ig-editorial-title { font: 400 clamp(52px, 14vw, 70px)/1.1 var(--f-display); }
+.ig-couple-characters { position: relative; isolation: isolate; width: 82%; max-width: 390px; aspect-ratio: 1.6; margin: clamp(32px, 9vw, 46px) auto 28px; }
+.ig-duo-portraits {
+  position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 64%, #000000F2 78%, #0006 88%, transparent 96%);
+  mask-image: linear-gradient(to bottom, #000 64%, #000000F2 78%, #0006 88%, transparent 96%);
+}
+.ig-duo-character { position: absolute; display: block; height: auto; }
+.ig-duo-groom { left: -2%; bottom: 5%; width: 62%; z-index: 1; }
+.ig-duo-bride { right: 0; bottom: 0; width: 52%; z-index: 2; }
+.ig-duo-watercolor { z-index: 3; aspect-ratio: 3; opacity: .92; }
+.ig-couple-introductions { position: relative; max-width: 440px; margin-inline: auto; }
+.ig-person-introduction { min-width: 0; text-align: center; }
+.ig-person-full-name { margin: 2px 0 2px; font: 400 clamp(22px, calc(5.6vw + 2px), 40px)/1.4 var(--f-display); color: var(--garden-deep); overflow-wrap: anywhere; text-wrap: balance; }
+.ig-person-role { margin: 0; font: 500 13px/1.8 var(--f-body); }
+.ig-person-parents { margin: 0 auto; max-width: 360px; font: 500 14px/1.8 var(--f-body); text-wrap: balance; overflow-wrap: anywhere; }
+.ig-theatre .ig-person-introduction .bl-ig { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; margin: 10px auto 0; padding: 8px 12px; border: 0; background: transparent; color: var(--garden-deep); font-size: 11px; letter-spacing: .12em; }
+.ig-person-introduction .bl-ig svg { width: 16px; height: 16px; color: #A47D3F; }
+.ig-person-introduction .bl-ig:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.ig-couple-ampersand { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 230px; margin: 18px auto 20px; color: #A47D3F; }
+.ig-couple-ampersand b { font: 400 44px/1 var(--f-display); }
+.ig-couple-ampersand span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #C9A15D); }
+.ig-couple-ampersand span:last-child { rotate: 180deg; }
+.ig-theatre .ig-couple-sprig { position: relative; margin: 24px auto 0; rotate: -25deg; opacity: .7; }
 
 .ig-events { position: relative; background: var(--garden-green); color: #FFF9EF; }
 .ig-events-content { position: relative; padding: 148px 26px 28px; }
@@ -329,8 +339,8 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
     opacity: 0; transform: translateY(24px);
     transition: opacity var(--reveal-fade) ease, transform var(--reveal-travel) cubic-bezier(.22,.55,.35,1);
   }
-  .ig-portrait-card.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 3.8s; transform: translateX(-22px) rotate(-1deg); }
-  .ig-person-bride.ig-reveal { transform: translateX(22px) rotate(1deg); transition-delay: .2s; }
+  .ig-couple-characters.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 3.8s; transform: translateY(18px); }
+  .ig-person-introduction.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 3.4s; transform: translateY(14px); }
   .ig-agenda.ig-reveal { --reveal-fade: 2.2s; --reveal-travel: 4.4s; transform: translateY(30px) scale(.96); }
   .ig-map-frame.ig-reveal { --reveal-travel: 3.6s; transform: translateY(20px) scale(.97); }
   .ig-countdown-note.ig-reveal { --reveal-travel: 3.8s; transform: translateY(20px) rotate(3deg); }
@@ -368,9 +378,6 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .bl-wedding-loader .bl-loader-halo { animation-iteration-count: 1; }
 @media (max-width: 400px) {
   .ig-theatre .ig-cover { padding-inline: 22px; }
-  .ig-theatre .ig-portrait-card { gap: 14px; }
-  .ig-theatre .ig-portrait-copy .bl-full-name { font-size: 20px; }
-  .ig-theatre .ig-portrait-parents { font-size: 13px; }
   .ig-agenda { padding-inline: 22px; }
   .ig-reply-paper { padding-inline: 19px; }
   .ig-theatre .ig-gift { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
@@ -381,7 +388,6 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
   .ig-agenda-date strong { font-size: 76px; }
   .ig-agenda-date > span { font-size: 24px; }
   .ig-theatre .ig-couple-section { padding-inline: 18px; }
-  .ig-theatre .ig-portrait-copy .bl-full-name { font-size: 18px; }
   .ig-guest-stepper { align-items: flex-start; flex-direction: column; }
   .ig-chapter { padding-inline: 15px; }
   .ig-chapter:nth-of-type(even) { margin-left: 0; }

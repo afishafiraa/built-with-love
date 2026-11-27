@@ -129,12 +129,12 @@ html.bl-document body { background: #686F4D; }
 .bl-hashtag { text-transform: none; }
 .bl-root h1, .bl-root h2, .bl-root h3, .bl-root p { max-width: 100%; overflow-wrap: break-word; }
 
-.bl-ig {
+.bl-root .bl-ig {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; margin-top: 10px; padding: 7px 12px;
-  border: 1px solid rgba(104, 111, 77, .3); border-radius: 999px; color: #50573B !important;
+  border: 1px solid rgba(104, 111, 77, .3); border-radius: 999px; color: #50573B;
   font: 500 10px/1 var(--f-ui); letter-spacing: .04em; transition: background .25s, color .25s;
 }
-.bl-ig:hover { background: #686F4D; color: #FFF9EF !important; }
+.bl-root .bl-ig:hover { background: #686F4D; color: #FFF9EF; }
 .bl-body { font: 400 12px/1.7 var(--f-body); }
 .bl-center { text-align: center; }
 
@@ -383,31 +383,10 @@ textarea.bl-field { line-height: 1.6; resize: none; }
 .ig-hero-title h1 span { display: block; margin: .15em 0 .08em; font-size: .42em; line-height: 1; color: #A06B5B; }
 
 .ig-couple-section { position: relative; padding: 148px 20px 72px; }
-.ig-couple-swag { opacity: .72; mix-blend-mode: multiply; }
 .ig-section-heading { position: relative; text-align: center; margin-bottom: 30px; }
 .ig-section-heading h2 { margin: 6px 0 0; font-size: 48px; }
 .ig-section-heading p { max-width: 350px; margin: 13px auto 0; font-size: 13.5px; line-height: 1.85; opacity: .78; text-wrap: pretty; }
 .ig-section-title { margin: 6px 0 0; font-size: clamp(38px, 10.5vw, 46px); line-height: 1.08; text-wrap: balance; overflow-wrap: break-word; }
-.ig-portrait-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.ig-portrait-card {
-  position: relative; min-width: 0; padding: 0 5px 14px; text-align: center;
-}
-.ig-portrait-art { position: relative; aspect-ratio: 318 / 395; overflow: hidden; }
-.ig-portrait-frame { z-index: 2; opacity: .92; }
-.ig-portrait-frame > img { object-fit: fill; }
-.ig-portrait-window { position: absolute; z-index: 3; left: 11%; top: 7.5%; width: 78%; height: 65%; overflow: hidden; }
-.ig-portrait-media { display: block; width: 100%; height: 100%; }
-.ig-portrait-media.is-photo { object-fit: cover; object-position: center 22%; }
-.ig-portrait-media.is-illustration { object-fit: cover; object-position: center top; transform: scale(1.06); transform-origin: center bottom; filter: drop-shadow(0 7px 9px rgba(90,96,77,.09)); }
-.ig-portrait-copy { position: relative; display: grid; grid-template-rows: minmax(48px,auto) minmax(18px,auto) minmax(42px,auto) auto; align-items: start; margin-top: 10px; padding: 0 3px; }
-.ig-portrait-copy .bl-full-name { display: flex; align-items: flex-start; justify-content: center; font-size: 18px; line-height: 1.12; }
-.ig-portrait-role { margin: 0; font: 600 9px/1.25 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: #A06B5B; }
-.ig-portrait-parents { display: flex; align-items: flex-start; justify-content: center; margin: 0; font: 400 10.5px/1.5 var(--f-body); opacity: .76; text-wrap: pretty; overflow-wrap: break-word; }
-.ig-portrait-copy .bl-ig { align-self: start; justify-content: center; margin: 9px auto 0; padding: 5px 9px; font-size: 8.5px; }
-.ig-couple-divider { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; gap: 10px; width: 68%; margin: 32px auto 0; }
-.ig-couple-divider > span { height: 1px; background: linear-gradient(90deg, transparent, #C9A15D); }
-.ig-couple-divider > span:last-child { background: linear-gradient(90deg, #C9A15D, transparent); }
-.ig-couple-divider .bl-orn { position: relative; width: 56px !important; height: 56px !important; opacity: .72; }
 
 .ig-gift { position: relative; min-height: 420px; padding: 74px 24px 46px; box-sizing: border-box; }
 .ig-gift-envelope { opacity: .72; filter: drop-shadow(0 12px 15px rgba(33,36,28,.18)); animation: vFloat 10s ease-in-out infinite; }
@@ -444,8 +423,6 @@ textarea.bl-field { line-height: 1.6; resize: none; }
   .ig-sheet-heading .bl-display { font-size: 32px !important; }
 }
 @media (max-width: 359px) {
-  .ig-portrait-grid { grid-template-columns: 1fr; gap: 24px; padding: 0 30px; }
-  .ig-portrait-copy .bl-full-name { font-size: 21px; }
   .ig-event-grid { grid-template-columns: 1fr; gap: 12px; }
   .ig-event-divider { height: 10px; }
   .ig-event-divider span { width: 72%; height: 1px; }

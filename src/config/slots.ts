@@ -1,6 +1,6 @@
 /* Every ornament / photo position in the Blossom invitation, grouped the way
    the Studio shows them. `slot` is the key in `config.assets`. */
-type SlotKind = 'orn' | 'photo' | 'petal';
+type SlotKind = 'orn' | 'photo' | 'petal' | 'illustration';
 export interface SlotDef { slot: string; label: string; kind: SlotKind; ratio: string }
 
 const A = '/assets/';
@@ -25,6 +25,8 @@ export const SLOT_SRC: Record<string, string> = {
   'ig-urn': A + 'ivory-garden/urn.webp',
   'ig-rose': A + 'ivory-garden/rose.webp',
   'ig-floral-swag': A + 'ivory-garden/floral-swag.webp',
+  'ig-couple-flower': A + 'w-blossom.webp',
+  'ig-couple-wash': A + 'ivory-garden/couple-watercolor-wash-v1.png',
   'ig-lavender': A + 'ivory-garden/lavender.webp',
   'ig-butterfly-garden': A + 'ivory-garden/butterfly-garden.webp',
   'orn-cover-ring': A + 'mix-wreath.webp',
@@ -113,9 +115,7 @@ export const SLOTS: { group: string; items: SlotDef[] }[] = [
     { slot: 'v-hero-side-garden', label: 'Garden bunga sisi curtain', kind: 'orn', ratio: '2/3' },
     { slot: 'v-hero-grass-carpet', label: 'Karpet rumput watercolor', kind: 'orn', ratio: '2/1' },
     { slot: 'v-hero-shrubs', label: 'Semak watercolor', kind: 'orn', ratio: '3/1' },
-    { slot: 'v-couple-illustration', label: 'Ilustrasi pasangan', kind: 'photo', ratio: '2/3' },
-    { slot: 'v-groom-illustration', label: 'Portrait wajah mempelai pria', kind: 'photo', ratio: '1/1' },
-    { slot: 'v-bride-illustration', label: 'Portrait wajah mempelai wanita', kind: 'photo', ratio: '1/1' },
+    { slot: 'v-couple-illustration', label: 'Ilustrasi pasangan', kind: 'illustration', ratio: '2/3' },
     { slot: 'v-envelope-closed', label: 'Amplop tertutup', kind: 'orn', ratio: '540/652' },
     { slot: 'v-envelope-open', label: 'Amplop terbuka', kind: 'orn', ratio: '10/9' },
     { slot: 'ig-scallop-frame', label: 'Bingkai watercolor scallop', kind: 'orn', ratio: '4/5' },
@@ -145,8 +145,10 @@ export const SLOTS: { group: string; items: SlotDef[] }[] = [
     { slot: 'orn-quote-top', label: 'Ornamen atas kutipan', kind: 'orn', ratio: '3/2' }
   ] },
   { group: 'Mempelai', items: [
-    { slot: 'v-groom', label: 'Foto mempelai pria', kind: 'photo', ratio: '1/1' },
-    { slot: 'v-bride', label: 'Foto mempelai wanita', kind: 'photo', ratio: '1/1' },
+    { slot: 'v-groom-illustration', label: 'Ilustrasi karakter pria', kind: 'illustration', ratio: '1312/1199' },
+    { slot: 'v-bride-illustration', label: 'Ilustrasi karakter wanita', kind: 'illustration', ratio: '1154/1363' },
+    { slot: 'ig-couple-flower', label: 'Bunga penutup section Mempelai', kind: 'orn', ratio: '1/1' },
+    { slot: 'ig-couple-wash', label: 'Sapuan watercolor di bawah karakter', kind: 'orn', ratio: '3/1' },
     { slot: 'orn-groom-top', label: 'Ornamen atas kartu pria', kind: 'orn', ratio: '1/1' },
     { slot: 'orn-divider', label: 'Pembatas antar mempelai', kind: 'orn', ratio: '3/1' },
     { slot: 'orn-bride-top', label: 'Ornamen atas kartu wanita', kind: 'orn', ratio: '1/1' }

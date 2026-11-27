@@ -3,6 +3,7 @@
    2. In explicit VITE_DEMO_MODE, the image stays in this browser only
    Photos are resized in the browser first, so phone pictures upload quickly. */
 import { api, backendReady } from './api';
+import type { SlotDef } from '../config/slots';
 
 type UploadMode = 'remote' | 'local';
 export const uploadMode: UploadMode = backendReady ? 'remote' : 'local';
@@ -40,7 +41,7 @@ const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => {
   const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(b);
 });
 
-export async function uploadAsset(file: File, kind: 'photo' | 'orn' | 'petal' = 'photo'): Promise<string> {
+export async function uploadAsset(file: File, kind: SlotDef['kind'] = 'photo'): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Berkas harus berupa gambar (JPG, PNG, WebP, HEIC dari galeri).');
   if (file.size > 25 * 1024 * 1024) throw new Error('Maksimal 25 MB per gambar.');
   const keepAlpha = kind !== 'photo' || file.type === 'image/png';
