@@ -146,6 +146,7 @@ export default function Invitation() {
   const [closed, setClosed] = useState(true);
   const [opening, setOpening] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  const giftVisible = preview || (guest.status === 'valid' && guest.showWeddingGift);
   const [eventDay, setEventDay] = useState(() => isWeddingDay(cfg.dateISO));
   const music = useMusic(cfg.musicUrl, cfg.musicTitle);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -186,10 +187,10 @@ export default function Invitation() {
 
   // Only a modal locks the page. A short viewport must still reach the cover CTA.
   useEffect(() => {
-    document.documentElement.style.overflow = giftOpen ? 'hidden' : '';
-    contentRef.current?.toggleAttribute('inert', giftOpen);
+    document.documentElement.style.overflow = giftOpen && giftVisible ? 'hidden' : '';
+    contentRef.current?.toggleAttribute('inert', giftOpen && giftVisible);
     return () => { document.documentElement.style.overflow = ''; };
-  }, [giftOpen]);
+  }, [giftOpen, giftVisible]);
 
   useEffect(() => {
     if (closed) return;
@@ -236,7 +237,7 @@ export default function Invitation() {
               because the cover overlays the content rather than scrolling past it.
               Keeping it unmounted also keeps its controls out of the tab order
               while the cover is up. */}
-          {!closed && (<div ref={contentRef} aria-hidden={giftOpen || undefined}>
+          {!closed && (<div ref={contentRef} aria-hidden={(giftOpen && giftVisible) || undefined}>
           <a className="ig-skip-link" href="#couple">{t.skipToContent}</a>
           <main id="invitation-content">
           <Hero cfg={cfg} t={t} />
@@ -270,7 +271,7 @@ export default function Invitation() {
             </div>
           )}
 
-          {giftOpen && <GiftSheet cfg={cfg} t={t} lang={lang} onClose={() => setGiftOpen(false)} />}
+          {giftOpen && giftVisible && <GiftSheet cfg={cfg} t={t} lang={lang} onClose={() => setGiftOpen(false)} />}
 
           {closed && (<main id="cover-content">
             <Cover t={t} guestName={guest.name}
@@ -726,12 +727,12 @@ function Location({ cfg, t }: S) {
   );
 }
 
-type GuestInfo = { id: string; key: string; name: string; status: string; rsvp: 'yes' | 'no' | null; guests: number };
+type GuestInfo = { id: string; key: string; name: string; status: string; rsvp: 'yes' | 'no' | null; guests: number; showWeddingGift: boolean };
 
 function GiftRsvpSection({ cfg, t, guest, preview, onOpenGift }: S & {
   guest: GuestInfo; preview: boolean; onOpenGift: () => void;
 }) {
-  const hasGift = !!(cfg.bank1Acct || cfg.bank2Acct || cfg.giftAddress);
+  const hasGift = (preview || (guest.status === 'valid' && guest.showWeddingGift)) && !!(cfg.bank1Acct || cfg.bank2Acct || cfg.giftAddress);
   return (
     <section id="rsvp" tabIndex={-1} className="bl-sec ig-reply-section" data-screen-label="RSVP">
       <Rsvp t={t} guest={guest} preview={preview} />

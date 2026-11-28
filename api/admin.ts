@@ -34,6 +34,10 @@ function payloadFor(action: string, body: Record<string, unknown>) {
     const guest: Record<string, unknown> = { id: guestId(raw.id), name: text(raw.name, 'guest name', 80) };
     if (raw.phone !== undefined) guest.phone = optionalText(raw.phone, 30);
     if (raw.category !== undefined) guest.category = optionalText(raw.category, 50);
+    if (raw.showWeddingGift !== undefined) {
+      if (typeof raw.showWeddingGift !== 'boolean') throw new Error('invalid wedding gift visibility');
+      guest.showWeddingGift = raw.showWeddingGift;
+    }
     if (raw.invited !== undefined) {
       const invited = Number(raw.invited);
       if (!Number.isInteger(invited) || invited < 1 || invited > 2) throw new Error('invalid invited count');

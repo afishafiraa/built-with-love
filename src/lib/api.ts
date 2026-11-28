@@ -5,7 +5,7 @@ import type { Guest, WeddingConfig, Wish } from '../types';
 
 type PublicBootstrap = {
   config: Partial<WeddingConfig> | null;
-  guest: { id: string; name: string; rsvp?: 'yes' | 'no' | null; guests?: number } | null;
+  guest: { id: string; name: string; rsvp?: 'yes' | 'no' | null; guests?: number; showWeddingGift?: boolean } | null;
 };
 
 export type ConfigVersion = { id: number; config: Partial<WeddingConfig>; note: string; createdAt: string };
@@ -69,6 +69,7 @@ function toGuest(raw: Record<string, unknown>): Guest {
   return {
     id: str(raw.id), inviteToken: str(raw.inviteToken), name: str(raw.name),
     category: str(raw.category), phone: str(raw.phone), invited: Number(raw.invited) || 0,
+    showWeddingGift: raw.showWeddingGift !== false,
     opened: str(raw.opened), rsvp: rsvp === 'yes' || rsvp === 'no' ? rsvp : '',
     guests: Number(raw.guests) || 0, checkedInAt: str(raw.checkedInAt), waSentAt: str(raw.waSentAt)
   };

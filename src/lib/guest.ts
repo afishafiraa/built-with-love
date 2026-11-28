@@ -5,7 +5,7 @@ import { api, backendReady } from './api';
 export { guestLink } from './invite';
 
 type GuestStatus = 'none' | 'loading' | 'valid' | 'invalid' | 'error';
-type GuestState = InviteParam & { name: string; status: GuestStatus; rsvp: 'yes' | 'no' | null; guests: number };
+type GuestState = InviteParam & { name: string; status: GuestStatus; rsvp: 'yes' | 'no' | null; guests: number; showWeddingGift: boolean };
 
 export const slug = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -20,6 +20,7 @@ function readGuestParam(): GuestState {
     name: '',
     rsvp: null,
     guests: 0,
+    showWeddingGift: false,
     status: parsed.supplied ? (parsed.key && backendReady ? 'loading' : 'invalid') : 'none'
   };
 }
@@ -39,8 +40,8 @@ export function useGuest(track = true) {
       if (g.guest?.name) {
         setGuest(cur => ({ ...cur, id: g.guest!.id, name: String(g.guest!.name),
           rsvp: g.guest!.rsvp === 'yes' || g.guest!.rsvp === 'no' ? g.guest!.rsvp : null,
-          guests: Number(g.guest!.guests) || 0, status: 'valid' }));
-      } else setGuest(cur => ({ ...cur, id: '', inviteToken: '', name: '', rsvp: null, guests: 0, status: 'invalid' }));
+          guests: Number(g.guest!.guests) || 0, showWeddingGift: g.guest!.showWeddingGift !== false, status: 'valid' }));
+      } else setGuest(cur => ({ ...cur, id: '', inviteToken: '', name: '', rsvp: null, guests: 0, showWeddingGift: false, status: 'invalid' }));
     };
     api.bootstrap(guest.key)
       .then(g => {

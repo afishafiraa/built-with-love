@@ -18,9 +18,11 @@ Browser memanggil Vercel Functions same-origin (`/api/auth`, `/api/public`, `/ap
 
 Gunakan nilai berbeda untuk setiap secret. Jangan memberi prefix `VITE_` pada credential server, menyimpan password asli di source, atau mengirim secret lewat URL. `.env`, `.env.monitor`, dan `src/config/invitation.local.ts` di-ignore Git. Perubahan environment production memerlukan deployment baru.
 
-Lokal: `npm ci`, salin `.env.example` ke `.env`, isi credential, lalu gunakan `npm run dev:full` untuk API. `npm run dev` hanya menyediakan frontend; `/?preview=1` dapat dipakai untuk melihat draf lokal.
+Lokal: `npm ci`, salin `.env.example` ke `.env`, isi credential, lalu gunakan `npm run dev:full`. Vite dan handler `api/*.ts` berjalan bersama di **http://localhost:3000**, termasuk `/dashboard`, `/studio`, dan `/checkin`. Server memuat `.env.local` lalu `.env` tanpa menimpa variable dari shell, dan tetap menerapkan login serta CSRF pada API. Startup tidak memanggil Vercel API; koneksi Supabase tetap dibutuhkan untuk data. `npm run dev:vercel` tersedia untuk pengujian runtime Vercel CLI. `npm run dev` hanya menyediakan frontend; `/?preview=1` dapat dipakai untuk melihat draf lokal.
 
 ## Database dan deployment
+
+Jika resolver OS gagal (`ENOTFOUND`/`EAI_AGAIN`), `dev:full` mencoba DNS IPv4 yang sudah tercantum di konfigurasi resolver sistem. Fallback berlaku hanya pada proses development, mempertahankan hostname dan verifikasi TLS, serta tidak mengganti DNS komputer. Terminal mencatat saat fallback berhasil dipakai. Kegagalan DNS maupun Supabase tetap dilaporkan sebagai kegagalan; aplikasi tidak memakai data tiruan sebagai pengganti database.
 
 Jalankan migration yang belum diterapkan dalam urutan nama, sebelum merilis kode yang membutuhkannya:
 
@@ -28,6 +30,9 @@ Jalankan migration yang belum diterapkan dalam urutan nama, sebelum merilis kode
 2. [Storage audio](../supabase/migrations/202609160002_audio_storage.sql): bucket audio.
 3. [RSVP dan riwayat konfigurasi](../supabase/migrations/202611060001_rsvp_and_config_history.sql): bootstrap RSVP serta versi publish/restore Studio.
 4. [Batas ucapan](../supabase/migrations/202611160001_wish_limit.sql): maksimal dua ucapan per undangan dan penanganan retry.
+5. [Wedding Gift per tamu](../supabase/migrations/202611270001_guest_wedding_gift.sql): pengaturan tampil/sembunyi hadiah; default aktif untuk tamu lama dan baru. Bootstrap tamu tanpa hadiah tidak mengirim detail rekening dan alamat hadiah.
+
+Di Dashboard, gunakan **Edit → Tampilkan Wedding Gift → Simpan perubahan** untuk mengatur tamu tertentu. Pengaturan juga tersedia saat menambah tamu. Link tetap sama; perubahan terlihat setelah tamu memuat ulang undangan. Preview Studio tetap menampilkan hadiah jika detail hadiah terisi.
 
 Jangan mengubah migration yang sudah diterapkan; buat migration baru untuk perubahan schema berikutnya. Periksa riwayat migration project sebelum menjalankan SQL.
 

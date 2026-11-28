@@ -168,9 +168,11 @@ function GuestPagination({ page, pages, pageSize, onPage, onPageSize }: {
 function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: WeddingConfig; onQr: (g: Guest) => void; onSaved: () => void | Promise<void> }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [showWeddingGift, setShowWeddingGift] = useState(true);
   const [editing, setEditing] = useState<Guest | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editShowWeddingGift, setEditShowWeddingGift] = useState(true);
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState('');
   const [addBusy, setAddBusy] = useState(false);
@@ -294,6 +296,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
     setEditing(guest);
     setEditName(guest.name);
     setEditPhone(guest.phone || '');
+    setEditShowWeddingGift(guest.showWeddingGift !== false);
     setEditError('');
   };
   const saveEdit = async () => {
@@ -305,7 +308,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
     setEditError('');
     try {
       const nextPhone = editPhone.trim();
-      await api.upsertGuest({ id: editing.id, name: editName.trim(), phone: nextPhone });
+      await api.upsertGuest({ id: editing.id, name: editName.trim(), phone: nextPhone, showWeddingGift: editShowWeddingGift });
       await onSaved();
       setEditing(null);
     } catch (e) {
@@ -328,8 +331,8 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
         setAddBusy(true);
         setAddError('');
         try {
-          await api.upsertGuest({ id, name: cleanName, phone: phone.trim(), invited: 2 });
-          setName(''); setPhone('');
+          await api.upsertGuest({ id, name: cleanName, phone: phone.trim(), invited: 2, showWeddingGift });
+          setName(''); setPhone(''); setShowWeddingGift(true);
           await onSaved();
         } catch (error) {
           setAddError(error instanceof Error ? error.message : 'Gagal menambah tamu');
@@ -341,6 +344,11 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
           style={{ flex: '1 1 200px', padding: 11, border: '1px solid rgba(47,44,38,.18)', borderRadius: 9 }} />
         <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="Nomor WA (opsional)" aria-label="Nomor WhatsApp (opsional)" inputMode="tel" autoComplete="tel" maxLength={24}
           style={{ width: 190, padding: 11, border: '1px solid rgba(47,44,38,.18)', borderRadius: 9 }} />
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, cursor: addBusy ? 'default' : 'pointer', fontSize: 14 }}>
+          <input type="checkbox" checked={showWeddingGift} onChange={e => setShowWeddingGift(e.target.checked)} disabled={addBusy}
+            style={{ width: 18, height: 18, accentColor: sage, cursor: 'inherit' }} />
+          Tampilkan Wedding Gift
+        </label>
         <button disabled={addBusy || !name.trim()} style={{ ...btn, background: sage, color: paper, borderColor: sage, opacity: addBusy || !name.trim() ? .55 : 1 }}>
           {addBusy ? 'Menambah…' : 'Tambah'}
         </button>
@@ -391,7 +399,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
           <tr style={{ textAlign: 'left', opacity: .55, fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase' }}>
-            <th style={th}>Nama</th><th style={th}>No. HP</th><th style={th}>Dibuka</th><th style={th}>RSVP</th>
+            <th style={th}>Nama</th><th style={th}>Wedding Gift</th><th style={th}>No. HP</th><th style={th}>Dibuka</th><th style={th}>RSVP</th>
             <th style={th}>Kursi</th><th style={th}>Check-in</th><th style={th}>Pengiriman undangan</th><th style={th}>Aksi</th>
           </tr>
         </thead>
@@ -401,6 +409,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
             return (
               <tr key={g.id} style={{ borderTop: '1px solid rgba(47,44,38,.1)' }}>
                 <td style={td}>{g.name}<div style={{ fontSize: 11, opacity: .5 }}>{encodeInviteRef(g.inviteToken) ? 'Ref. ' + encodeInviteRef(g.inviteToken) : 'Referensi belum tersedia'}</div></td>
+                <td style={td}>{g.showWeddingGift !== false ? 'Ditampilkan' : 'Disembunyikan'}</td>
                 <td style={{ ...td, whiteSpace: 'nowrap' }}>{g.phone || '-'}</td>
                 <td style={td}>{g.opened ? 'ya' : '-'}</td>
                 <td style={td}>{g.rsvp === 'yes' ? 'Hadir' : g.rsvp === 'no' ? 'Tidak' : '-'}</td>
@@ -434,7 +443,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
             );
           })}
           {!visibleGuests.length && (
-            <tr><td colSpan={8} style={{ padding: '28px 12px', textAlign: 'center', opacity: .58 }}>Tidak ada tamu yang cocok dengan pencarian atau filter ini.</td></tr>
+            <tr><td colSpan={9} style={{ padding: '28px 12px', textAlign: 'center', opacity: .58 }}>Tidak ada tamu yang cocok dengan pencarian atau filter ini.</td></tr>
           )}
         </tbody>
       </table>
@@ -452,7 +461,7 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14 }}>
               <div>
                 <div style={{ font: '500 10px/1 system-ui', letterSpacing: '.14em', textTransform: 'uppercase', color: sage }}>Edit tamu</div>
-                <h2 id="edit-guest-title" style={{ margin: '7px 0 0', fontSize: 22 }}>Nama &amp; nomor HP</h2>
+                <h2 id="edit-guest-title" style={{ margin: '7px 0 0', fontSize: 22 }}>Pengaturan tamu</h2>
               </div>
               <button type="button" onClick={() => setEditing(null)} disabled={editBusy} aria-label="Tutup edit tamu"
                 style={{ width: 44, height: 44, border: '1px solid rgba(47,44,38,.18)', background: 'transparent', borderRadius: '50%', cursor: editBusy ? 'default' : 'pointer' }}>&times;</button>
@@ -467,6 +476,14 @@ function GuestTable({ guests, cfg, onQr, onSaved }: { guests: Guest[]; cfg: Wedd
               <input value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder="Boleh dikosongkan" inputMode="tel"
                 style={{ boxSizing: 'border-box', display: 'block', width: '100%', marginTop: 7, padding: 12, border: '1px solid rgba(47,44,38,.18)', borderRadius: 9 }} />
             </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, marginTop: 13, cursor: editBusy ? 'default' : 'pointer', fontSize: 14 }}>
+              <input type="checkbox" checked={editShowWeddingGift} onChange={e => setEditShowWeddingGift(e.target.checked)} disabled={editBusy}
+                aria-describedby="edit-guest-gift-help" style={{ width: 18, height: 18, accentColor: sage, cursor: 'inherit' }} />
+              Tampilkan Wedding Gift
+            </label>
+            <p id="edit-guest-gift-help" style={{ margin: '0 0 12px', fontSize: 14, lineHeight: 1.55 }}>
+              Nonaktifkan untuk menyembunyikan section dan tombol hadiah pada undangan tamu ini.
+            </p>
             <div style={{ marginTop: 9, fontSize: 11, lineHeight: 1.55, opacity: .58 }}>
               Link undangan, status pengiriman, dan riwayat RSVP tetap sama saat nama atau nomor HP diperbaiki.
             </div>

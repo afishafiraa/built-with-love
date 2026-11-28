@@ -191,3 +191,38 @@ test('unchecking manual delivery clears the persisted timestamp', async () => {
   assert.equal(await callSupabase('markGuestWaSent', { id: 'guest-no-phone', sent: false }), '');
   assert.deepEqual(requests[0].body, { wa_sent_at: null });
 });
+
+for (const enabled of [true, false]) {
+  test(`guest edit persists Wedding Gift ${enabled ? 'enabled' : 'disabled'} without changing the token`, async () => {
+    responses.push(resolvedGuest, resolvedGuest);
+    assert.deepEqual(await callSupabase('upsertGuest', {
+      guest: { id: 'test-guest', name: 'Guest', showWeddingGift: enabled }
+    }), { id: 'test-guest', inviteToken: '12345678' });
+    assert.equal(requests[1].method, 'PATCH');
+    assert.equal(requests[1].query.id, 'eq.test-guest');
+    assert.deepEqual(requests[1].body, { name: 'Guest', show_wedding_gift: enabled });
+  });
+
+  test(`new guest can be created with Wedding Gift ${enabled ? 'enabled' : 'disabled'}`, async () => {
+    responses.push({ status: 200, body: null }, resolvedGuest);
+    await callSupabase('upsertGuest', { guest: { id: 'test-guest', name: 'Guest', showWeddingGift: enabled } });
+    assert.equal(requests[1].method, 'POST');
+    assert.equal(requests[1].body.show_wedding_gift, enabled);
+  });
+}
+
+test('unrelated edits leave an existing Wedding Gift choice untouched', async () => {
+  responses.push(resolvedGuest, resolvedGuest);
+  await callSupabase('upsertGuest', { guest: { id: 'test-guest', name: 'Updated guest', phone: '' } });
+  assert.deepEqual(requests[1].body, { name: 'Updated guest', phone: '' });
+});
+
+test('guest list preserves explicit gift choices and defaults older records to visible', async () => {
+  responses.push({ status: 200, body: [
+    { id: 'hidden', show_wedding_gift: false },
+    { id: 'shown', show_wedding_gift: true },
+    { id: 'legacy' }
+  ] });
+  const guests = await callSupabase('listGuests');
+  assert.deepEqual(guests.map(g => [g.id, g.showWeddingGift]), [['hidden', false], ['shown', true], ['legacy', true]]);
+});

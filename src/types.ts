@@ -45,6 +45,7 @@ export interface Guest {
   category?: string;   // keluarga / teman / kantor
   phone?: string;      // 62...
   invited: number;     // seat allowance
+  showWeddingGift?: boolean;
   opened?: string;     // first-open timestamp
   rsvp?: 'yes' | 'no' | '';
   guests?: number;

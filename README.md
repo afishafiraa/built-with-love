@@ -19,7 +19,9 @@ npm run dev
 
 Buka `/?preview=1`. Preview mengikuti draf Studio di browser yang sama dan tidak menyimpan RSVP atau ucapan ke server.
 
-Untuk pengujian full-stack, isi credential server pada `.env`, ubah `VITE_DEMO_MODE=false`, lalu jalankan `npm run dev:full`. Vite biasa tidak menyediakan endpoint `/api/*`.
+Untuk pengujian full-stack, isi credential server pada `.env`, ubah `VITE_DEMO_MODE=false`, lalu jalankan `npm run dev:full`. Buka **http://localhost:3000/dashboard**. Perintah ini menjalankan Vite dan handler API yang sama dengan production secara lokal, tanpa login atau mengambil konfigurasi dari Vercel CLI. Supabase tetap membutuhkan koneksi internet dan migration database yang sesuai. Vite biasa (`npm run dev`) tidak menyediakan endpoint `/api/*`.
+
+Untuk menguji runtime Vercel CLI secara khusus, gunakan `npm run dev:vercel`. Jika port 3000 sedang dipakai, hentikan server lama terlebih dahulu; `dev:full` melaporkan konflik port dan tidak berpindah port otomatis.
 
 ## Panduan
 

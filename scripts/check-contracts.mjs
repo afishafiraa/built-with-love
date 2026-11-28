@@ -9,6 +9,7 @@ const data = read('server/data.ts');
 const supabase = read('server/supabase.ts');
 const migration = read('supabase/migrations/202609160001_initial_schema.sql');
 const featureMigration = read('supabase/migrations/202611060001_rsvp_and_config_history.sql');
+const giftMigration = read('supabase/migrations/202611270001_guest_wedding_gift.sql');
 
 const publicActions = ['bootstrap', 'getGuest', 'listWishes', 'wishStatus', 'rsvp', 'addWish', 'track'];
 const adminActions = [
@@ -52,6 +53,9 @@ for (const rpc of ['invitation_bootstrap', 'publish_invitation_config', 'restore
 }
 requireText(featureMigration, "'rsvp', v_guest.rsvp", 'bootstrap harus mengembalikan RSVP yang sudah tervalidasi');
 requireText(featureMigration, 'revoke all on table public.invitation_config_versions', 'riwayat terbitan harus private');
+requireText(giftMigration, 'show_wedding_gift boolean not null default true', 'Wedding Gift harus aktif secara default');
+requireText(giftMigration, "'showWeddingGift', v_guest.show_wedding_gift", 'bootstrap harus membawa pengaturan hadiah tamu');
+requireText(giftMigration, 'if not v_guest.show_wedding_gift then', 'detail hadiah harus disaring berdasarkan tamu');
 
 if (failed) process.exit(1);
 console.log(`✓ Contract ${publicActions.length} public + ${adminActions.length} admin action sinkron dengan Supabase.`);

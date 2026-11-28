@@ -6,7 +6,7 @@ type JsonRecord = Record<string, unknown>;
 type DatabaseResult<T> = { data: T | null; error: { code?: string; message: string } | null };
 type GuestRow = {
   id: string; invite_token: string; name: string; category: string; phone: string;
-  invited: number; opened_at: string | null; rsvp: string | null; guest_count: number;
+  invited: number; show_wedding_gift: boolean; opened_at: string | null; rsvp: string | null; guest_count: number;
   checked_in_at: string | null; wa_sent_at: string | null; created_at: string; updated_at: string;
 };
 type WishRow = {
@@ -80,6 +80,7 @@ function guestRecord(row: JsonRecord) {
     category: stringValue(row.category),
     phone: stringValue(row.phone),
     invited: Number(row.invited) || 1,
+    showWeddingGift: row.show_wedding_gift !== false,
     opened: stringValue(row.opened_at),
     rsvp: stringValue(row.rsvp),
     guests: Number(row.guest_count) || 0,
@@ -145,6 +146,7 @@ async function upsertGuest(payload: JsonRecord) {
     if (guest.category !== undefined) changes.category = stringValue(guest.category);
     if (guest.phone !== undefined) changes.phone = stringValue(guest.phone);
     if (guest.invited !== undefined) changes.invited = Number(guest.invited);
+    if (guest.showWeddingGift !== undefined) changes.show_wedding_gift = guest.showWeddingGift === true;
     const updateResult = await client.from('guests').update(changes).eq('id', guestId).select('id,invite_token').single();
     const updated = value('upsertGuest', updateResult as DatabaseResult<JsonRecord>);
     if (!updated) throw new Error('database_unavailable');
@@ -159,7 +161,8 @@ async function upsertGuest(payload: JsonRecord) {
       name: stringValue(guest.name),
       category: stringValue(guest.category),
       phone: stringValue(guest.phone),
-      invited: Number(guest.invited) || 1
+      invited: Number(guest.invited) || 1,
+      ...(guest.showWeddingGift !== undefined ? { show_wedding_gift: guest.showWeddingGift === true } : {})
     }).select('id,invite_token').single();
     if (!insertResult.error && insertResult.data) {
       const inserted = insertResult.data as JsonRecord;
