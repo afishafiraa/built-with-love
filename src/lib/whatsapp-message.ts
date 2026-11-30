@@ -16,7 +16,7 @@ export function formatInvitationMessage(guestName: string, link: string, c: Wedd
       '',
       'Thank you for being a part of our journey. We look forward to sharing this special moment with you.',
       '',
-      'With love,',
+      'Warm regards,',
       c.groomName + ' & ' + c.brideName + '🤍'
     ].filter(line => line !== undefined).join('\n');
   }

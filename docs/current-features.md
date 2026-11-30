@@ -17,7 +17,7 @@ Ditinjau dari source pada 27 November 2026, termasuk revisi section Mempelai dal
 | Ucapan | Maksimal dua ucapan per undangan, ditegakkan server. Daftar tampil empat ucapan per halaman dengan navigasi ikon dan penyegaran berkala. Keterangan kuota tidak muncul sebelum batas tercapai. Admin dapat menyembunyikan, menampilkan, atau menghapus ucapan. |
 | Amplop digital | Rekening/alamat tampil hanya bila diisi. Modal menyediakan salin nomor/alamat, close, tap luar, Escape, dan swipe down saat konten berada di posisi paling atas. Isi modal tetap dapat di-scroll. Fokus keyboard dijaga di dalam dialog dan dikembalikan saat ditutup. Tidak ada pembayaran langsung. |
 | Hari H | Kartu praktis muncul pada tanggal acara menurut `Asia/Jakarta`, atau melalui preview Hari H. Berisi jadwal, alamat, peta, salin alamat, parkir/kontak opsional, serta QR bagi tamu yang RSVP hadir. |
-| Share preview | Metadata server memakai judul dinamis `Wedding Invitation {Groom} & {Bride}` dari konfigurasi terbit dan logo `/share-logo-v1.png`. Platform berbagi mengelola cache preview sendiri. |
+| Share preview | Metadata server memakai judul dinamis `Wedding Invitation {Groom} & {Bride}` dari konfigurasi terbit, tanggal pernikahan sesuai bahasa undangan, dan logo kecil `/share-logo-small-v2.png`. Platform berbagi mengelola cache preview sendiri. |
 
 ## Alat pengelola
 

@@ -16,6 +16,25 @@ function pageOrigin(req: ApiRequest) {
   return (local ? 'http://' : 'https://') + host;
 }
 
+function previewDate(value: unknown, language: unknown) {
+  if (typeof value !== 'string') return '';
+  const calendarDate = value.match(/^\d{4}-\d{2}-\d{2}(?=T|$)/)?.[0];
+  if (!calendarDate) return '';
+  // Use the wedding's calendar date without shifting it to the server's timezone.
+  const date = new Date(calendarDate + 'T12:00:00Z');
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== calendarDate) return '';
+  const english = language === 'en';
+  const parts = new Intl.DateTimeFormat(english ? 'en-US' : 'id-ID', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+  }).formatToParts(date);
+  const part = (type: string) => parts.find(item => item.type === type)?.value || '';
+  const day = Number(part('day'));
+  const suffix = day % 100 >= 11 && day % 100 <= 13 ? 'th' : (['', 'st', 'nd', 'rd'][day % 10] || 'th');
+  return english
+    ? `${part('weekday')}, ${part('month')} ${day}${suffix}, ${part('year')}`
+    : `${part('weekday')}, ${day} ${part('month')} ${part('year')}`;
+}
+
 export function createInvitationPage({ loadHtml, loadConfig }: PageSources) {
   return async (req: ApiRequest, res: ApiResponse) => {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -28,10 +47,12 @@ export function createInvitationPage({ loadHtml, loadConfig }: PageSources) {
 
     const html = await loadHtml(req);
     let title = 'Wedding Invitation';
+    let description = '';
     try {
       const config = await loadConfig();
       if (config && typeof config === 'object') {
-        const { groomName, brideName } = config as Record<string, unknown>;
+        const { groomName, brideName, dateISO, lang } = config as Record<string, unknown>;
+        description = previewDate(dateISO, lang);
         if (typeof groomName === 'string' && groomName.trim() && typeof brideName === 'string' && brideName.trim()) {
           title += ' ' + groomName.trim() + ' & ' + brideName.trim();
         }
@@ -41,12 +62,17 @@ export function createInvitationPage({ loadHtml, loadConfig }: PageSources) {
       console.warn('Invitation preview names unavailable; serving generic title.');
     }
     const escapedTitle = escapeHtml(title);
-    const imageUrl = escapeHtml(pageOrigin(req) + '/share-logo-v1.png');
+    const imageUrl = escapeHtml(pageOrigin(req) + '/share-logo-small-v2.png');
     const shareMetadata = [
+      ...(description ? [
+        '<meta name="description" content="' + escapeHtml(description) + '" />',
+        '<meta property="og:description" content="' + escapeHtml(description) + '" />',
+        '<meta name="twitter:description" content="' + escapeHtml(description) + '" />'
+      ] : []),
       '<meta property="og:image" content="' + imageUrl + '" />',
       '<meta property="og:image:type" content="image/png" />',
-      '<meta property="og:image:width" content="2000" />',
-      '<meta property="og:image:height" content="2000" />',
+      '<meta property="og:image:width" content="256" />',
+      '<meta property="og:image:height" content="256" />',
       '<meta property="og:image:alt" content="Wedding monogram" />',
       '<meta name="twitter:card" content="summary" />',
       '<meta name="twitter:title" content="' + escapedTitle + '" />',

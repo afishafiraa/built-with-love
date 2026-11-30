@@ -50,7 +50,9 @@ Domain yang dipakai adalah `hanif-afi.my.id`; pengelolaan DNS dilakukan melalui 
 
 Dashboard membentuk link/QR dari origin tempat Dashboard dibuka. Gunakan domain undangan saat membuat link baru. Pertahankan domain deployment lama yang masih digunakan pada link yang telah dibagikan.
 
-Judul share mengambil `groomName` dan `brideName` dari konfigurasi terbit. Logo memakai `public/share-logo-v1.png`. Jika preview berbeda dari metadata terbaru, periksa deployment dan metadata HTML terlebih dahulu, kemudian cache pada platform berbagi. Draf lokal Studio tidak mengubah metadata share server.
+Judul share mengambil `groomName` dan `brideName` dari konfigurasi terbit. Deskripsi preview menampilkan tanggal dari `dateISO` sesuai `lang`: `Sunday, January 3rd, 2027` untuk Inggris atau `Minggu, 3 Januari 2027` untuk Indonesia. Tanggal kosong/tidak valid tidak menghasilkan deskripsi. Logo memakai `public/share-logo-small-v2.png` (256 × 256), dengan kartu Twitter `summary` untuk thumbnail kecil. Platform pesan menentukan ukuran kartu akhirnya; metadata tidak bisa memaksa layout WhatsApp. URL gambar baru membantu menyegarkan cache gambar, tetapi kartu pada pesan lama bisa tetap tersimpan. Jika preview berbeda dari metadata terbaru, periksa deployment dan metadata HTML terlebih dahulu, kemudian cache pada platform berbagi. Draf lokal Studio tidak mengubah metadata share server.
+
+Palet undangan tetap sama saat preferensi OS terang/gelap. HTML awal dan CSS root mendeklarasikan `color-scheme: only light` agar browser yang mendukungnya tidak mengubah warna otomatis. Samsung Internet dengan **Force Dark mode for web content** dapat mengabaikan deklarasi situs dan mengubah warna/gambar; kesamaan warna dalam mode paksa tersebut harus diperiksa pada perangkat asli dan tidak dapat dijamin oleh CSS. Lihat [penjelasan Samsung](https://developer.samsung.com/browser/blog/en/2020/12/15/dark-mode-in-samsung-internet).
 
 ## Pemeriksaan setelah deploy
 
