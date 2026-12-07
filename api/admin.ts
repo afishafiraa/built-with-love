@@ -1,18 +1,27 @@
 import { callBackend, sendBackendError } from '../server/data.js';
 import { readSession, validCsrf } from '../server/auth.js';
-import { ApiRequest, ApiResponse, clientIp, rateLimit, readJson, rejectRateLimit, requireSameOrigin, send } from '../server/http.js';
+import { clientIp, rateLimit, readJson, rejectRateLimit, requireSameOrigin, send, type ApiRequest, type ApiResponse } from '../server/http.js';
 import { actionName, guestCode, guestId, optionalText, text } from '../server/validation.js';
 
 const ACTIONS = new Set([
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'upsertGuest', 'deleteGuest',
+  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
   'markGuestWaSent', 'checkIn', 'listWishes', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ]);
+
+const USHER_ACTIONS = new Set(['getGuestById', 'checkIn']);
 
 // dashboardData performs three parallel database reads.
 export const maxDuration = 30;
 
 function payloadFor(action: string, body: Record<string, unknown>) {
-  if (action === 'listGuests' || action === 'getConfig' || action === 'listConfigVersions' || action === 'dashboardData') return {};
+  if (action === 'listGuests' || action === 'getConfig' || action === 'listConfigVersions' || action === 'dashboardData' || action === 'listAudioTracks') return {};
+  if (action === 'deleteAudioTrack') {
+    const path = text(body.path, 'audio path', 200);
+    if (path.includes('..') || !/^(?:\d{4}\/)?[a-zA-Z0-9._-]+\.(mp3|m4a|mp4|wav|ogg|aac)$/i.test(path)) {
+      throw new Error('invalid audio path');
+    }
+    return { path };
+  }
   if (action === 'restoreConfigVersion') {
     const id = Number(body.id);
     if (!Number.isSafeInteger(id) || id < 1) throw new Error('invalid version id');
@@ -61,9 +70,9 @@ function payloadFor(action: string, body: Record<string, unknown>) {
   }
   if (action === 'createAudioUpload') {
     const mime = optionalText(body.mime, 60).toLowerCase();
-    if (!/^(audio\/(mpeg|mp4|x-m4a)|video\/mp4)$/.test(mime)) throw new Error('invalid audio type');
+    if (!/^(audio\/(mpeg|mp4|x-m4a|wav|x-wav|ogg|aac)|video\/mp4)$/.test(mime)) throw new Error('invalid audio type');
     const size = Number(body.size);
-    if (!Number.isInteger(size) || size < 1 || size > 15_000_000) throw new Error('audio too large');
+    if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) throw new Error('audio too large');
     return { mime, size, name: optionalText(body.name, 120) || 'musik' };
   }
   throw new Error('unknown action');
@@ -87,6 +96,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   catch (error) { return send(res, error instanceof Error && error.message === 'payload_too_large' ? 413 : 400, { error: 'Request tidak valid.' }); }
   const action = actionName(body.action);
   if (!ACTIONS.has(action)) return send(res, 400, { error: 'Action tidak diizinkan.' });
+  if (session.role === 'usher' && !USHER_ACTIONS.has(action)) {
+    return send(res, 403, { error: 'Akses ditolak. Sesi petugas hanya diizinkan untuk Check-in.' });
+  }
 
   try {
     const data = await callBackend(action, payloadFor(action, body));

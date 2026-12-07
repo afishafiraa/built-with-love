@@ -3,39 +3,41 @@ import type { ChangeEvent } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import AdminGate from '../components/AdminGate';
 import { api, backendReady } from '../lib/api';
-import { parseInviteSearch } from '../lib/invite';
+import type { CheckInGuest } from '../lib/api';
+import { codeFromQr } from '../lib/checkin-qr';
 
-type State = 'idle' | 'scanning' | 'loading' | 'ready' | 'saving' | 'ok' | 'missing' | 'err';
+type State = 'idle' | 'scanning' | 'loading' | 'ready' | 'saving' | 'ok' | 'duplicate' | 'missing' | 'err';
 
 /** Protected reception desk: /checkin can scan, while /checkin?g=<code> opens directly. */
 export default function CheckIn() {
-  return <AdminGate title="Check-in Petugas"><CheckInInner /></AdminGate>;
-}
-
-function codeFromQr(rawValue: string) {
-  const raw = rawValue.trim();
-  if (!raw) return '';
-  try {
-    const url = new URL(raw, location.origin);
-    if (url.searchParams.has('ref')) {
-      const invite = parseInviteSearch(url.search);
-      return invite.key ? 'ref:' + invite.key : '';
-    }
-    const queryCode = (url.searchParams.get('g') || url.searchParams.get('to') || '').trim().toLowerCase();
-    if (queryCode) return queryCode;
-    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(raw) ? raw.toLowerCase() : '';
-  } catch {
-    return raw.toLowerCase();
-  }
+  return <AdminGate title="Check-in Petugas" allowUsher><CheckInInner /></AdminGate>;
 }
 
 function initialCode() {
-  return codeFromQr(new URLSearchParams(location.search).get('g') || '');
+  return codeFromQr(new URLSearchParams(location.search).get('g') || '', location.origin);
+}
+
+function formatWibTime(iso?: string) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date) + ' WIB';
+}
+
+function rsvpSummary(guest: CheckInGuest | null) {
+  if (!guest) return '';
+  if (guest.rsvp === 'yes') return `RSVP Hadir · ${guest.guests || 1} orang`;
+  if (guest.rsvp === 'no') return 'RSVP Tidak hadir';
+  return 'Belum RSVP';
 }
 
 function CheckInInner() {
   const [code, setCode] = useState(initialCode);
-  const [name, setName] = useState('');
+  const [guestInfo, setGuestInfo] = useState<CheckInGuest | null>(null);
   const [state, setState] = useState<State>(code ? 'loading' : 'idle');
   const [error, setError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -51,14 +53,14 @@ function CheckInInner() {
   };
 
   const selectCode = (value: string) => {
-    const next = codeFromQr(value);
+    const next = codeFromQr(value, location.origin);
     if (!next) {
       setError('QR tidak berisi kode tamu yang valid.');
       setState('err');
       return;
     }
     stopCamera();
-    setName('');
+    setGuestInfo(null);
     setError('');
     setState('loading');
     setCode(next);
@@ -81,8 +83,13 @@ function CheckInInner() {
     api.getGuestById(code)
       .then(guest => {
         if (!active) return;
-        if (!guest?.name) setState('missing');
-        else { setName(String(guest.name)); setState('ready'); }
+        if (!guest?.name) {
+          setGuestInfo(null);
+          setState('missing');
+          return;
+        }
+        setGuestInfo(guest);
+        setState(guest.checkedInAt ? 'duplicate' : 'ready');
       })
       .catch(err => {
         if (!active) return;
@@ -95,7 +102,7 @@ function CheckInInner() {
   const startCamera = async () => {
     stopCamera();
     setError('');
-    setName('');
+    setGuestInfo(null);
     scanHandled.current = false;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setError('Kamera memerlukan HTTPS dan browser yang mendukung akses kamera. Gunakan unggah foto QR sebagai alternatif.');
@@ -152,7 +159,16 @@ function CheckInInner() {
     setError('');
     try {
       const saved = await api.checkIn(code);
-      setState(saved === false ? 'missing' : 'ok');
+      if (saved === false || saved === null) {
+        setState('missing');
+        return;
+      }
+      if (typeof saved === 'object' && saved.alreadyCheckedIn) {
+        setGuestInfo(cur => cur ? { ...cur, checkedInAt: saved.checkedInAt || cur.checkedInAt } : cur);
+        setState('duplicate');
+        return;
+      }
+      setState('ok');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan check-in.');
       setState('err');
@@ -162,7 +178,7 @@ function CheckInInner() {
   const reset = () => {
     stopCamera();
     setCode('');
-    setName('');
+    setGuestInfo(null);
     setError('');
     setState('idle');
     const url = new URL(location.href);
@@ -170,11 +186,14 @@ function CheckInInner() {
     history.replaceState(null, '', url);
   };
 
+  const name = guestInfo?.name || '';
+  const checkedInTime = formatWibTime(guestInfo?.checkedInAt);
   const message = state === 'scanning' ? 'Arahkan kamera ke QR tamu.'
     : state === 'loading' ? 'Memeriksa data tamu…'
-    : state === 'ready' ? 'Pastikan nama tamu sudah benar sebelum mencatat kehadiran.'
+    : state === 'ready' ? 'Pastikan nama dan jumlah tamu sudah sesuai sebelum mencatat kehadiran.'
     : state === 'saving' ? 'Menyimpan check-in…'
     : state === 'ok' ? 'Check-in tercatat. Selamat datang!'
+    : state === 'duplicate' ? `Undangan ini sudah check-in sebelumnya${checkedInTime ? ' pada pukul ' + checkedInTime : ''}. Pastikan QR tidak dipindai ganda.`
     : state === 'missing' ? 'Kode tamu tidak ditemukan atau token undangan salah.'
     : state === 'err' ? error || 'Gagal memproses QR. Coba lagi.'
     : 'Scan QR dari kamera atau unggah fotonya dari galeri.';
@@ -183,11 +202,26 @@ function CheckInInner() {
   const outlineStyle = { ...actionStyle, background: 'transparent', color: '#FFF9EF', border: '1px solid rgba(255,249,239,.38)' } as const;
 
   return (
-    <main className="app-min-screen" style={{ display: 'grid', placeItems: 'center', background: '#686F4D', color: '#FFF9EF', fontFamily: 'system-ui', padding: 24, textAlign: 'center' }}>
+    <main style={{ flex: 1, display: 'grid', placeItems: 'center', background: '#686F4D', color: '#FFF9EF', fontFamily: 'system-ui', padding: 24, textAlign: 'center', boxSizing: 'border-box' }}>
       <div style={{ boxSizing: 'border-box', width: '100%', maxWidth: 410, padding: '30px 24px', border: '1px solid rgba(255,249,239,.28)', borderRadius: 22, background: 'rgba(74,83,67,.42)', boxShadow: '0 24px 70px rgba(34,38,29,.2)' }}>
         <div style={{ font: '500 10px/1 system-ui', letterSpacing: '.3em', textTransform: 'uppercase', color: '#D8B873' }}>Check-in</div>
-        <h1 style={{ margin: '17px 0 8px', fontSize: name ? 32 : 27, fontWeight: 500, textTransform: 'capitalize' }}>{name || (state === 'scanning' ? 'Scan QR tamu' : 'Meja penerima tamu')}</h1>
-        <p role={state === 'err' || state === 'missing' ? 'alert' : 'status'} style={{ margin: '0 auto', opacity: .82, fontSize: 14, lineHeight: 1.65 }}>{message}</p>
+        {guestInfo?.category && (
+          <div style={{ display: 'inline-block', marginTop: 12, padding: '5px 11px', borderRadius: 999, background: 'rgba(216,184,115,.22)', border: '1px solid rgba(216,184,115,.55)', color: '#FFEAB0', fontSize: 11, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase' }}>
+            {guestInfo.category}
+          </div>
+        )}
+        <h1 style={{ margin: '14px 0 8px', fontSize: name ? 32 : 27, fontWeight: 500, textTransform: 'capitalize' }}>{name || (state === 'scanning' ? 'Scan QR tamu' : 'Meja penerima tamu')}</h1>
+        {guestInfo && (
+          <div style={{ margin: '0 auto 12px', padding: '8px 12px', borderRadius: 10, background: 'rgba(34,38,29,.28)', fontSize: 12.5, lineHeight: 1.5 }}>
+            {rsvpSummary(guestInfo)}
+          </div>
+        )}
+        {state === 'duplicate' && (
+          <div role="alert" style={{ margin: '0 auto 12px', padding: '10px 14px', borderRadius: 12, background: '#FFF3D6', color: '#6E470B', fontWeight: 600, fontSize: 12.5, lineHeight: 1.5 }}>
+            Sudah check-in{checkedInTime ? ` · ${checkedInTime}` : ''}
+          </div>
+        )}
+        <p role={state === 'err' || state === 'missing' || state === 'duplicate' ? 'alert' : 'status'} style={{ margin: '0 auto', opacity: .88, fontSize: 14, lineHeight: 1.65 }}>{message}</p>
 
         {state === 'scanning' && (
           <div style={{ position: 'relative', marginTop: 20, overflow: 'hidden', aspectRatio: '1 / 1', borderRadius: 18, background: '#292D24' }}>
@@ -200,7 +234,7 @@ function CheckInInner() {
           {state === 'idle' && <button type="button" onClick={startCamera} style={actionStyle}>Scan QR dengan kamera</button>}
           {state === 'ready' && <button type="button" onClick={confirm} style={actionStyle}>Konfirmasi check-in</button>}
           {state === 'scanning' && <button type="button" onClick={reset} style={outlineStyle}>Batalkan kamera</button>}
-          {(state === 'ok' || state === 'missing') && <button type="button" onClick={startCamera} style={actionStyle}>Scan tamu berikutnya</button>}
+          {(state === 'ok' || state === 'duplicate' || state === 'missing') && <button type="button" onClick={startCamera} style={actionStyle}>Scan tamu berikutnya</button>}
           {state === 'err' && <button type="button" onClick={startCamera} style={actionStyle}>Coba kamera lagi</button>}
           {state !== 'ready' && state !== 'saving' && state !== 'loading' && state !== 'scanning' && (
             <label style={{ ...outlineStyle, position: 'relative', boxSizing: 'border-box', display: 'grid', placeItems: 'center' }}>
@@ -208,7 +242,7 @@ function CheckInInner() {
               <input type="file" accept="image/*" onChange={scanImage} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
             </label>
           )}
-          {(state === 'ready' || state === 'err') && code && <button type="button" onClick={reset} style={outlineStyle}>Kembali ke scanner</button>}
+          {(state === 'ready' || state === 'duplicate' || state === 'err') && code && <button type="button" onClick={reset} style={outlineStyle}>Kembali ke scanner</button>}
         </div>
       </div>
     </main>

@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { bindMusicVisibility } from './music-visibility';
-
-/** youtube / youtube music / youtu.be -> embeddable player id */
-function youtubeId(url: string): string | null {
-  if (!url) return null;
-  const m = String(url).match(/(?:v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{6,})/);
-  return m ? m[1] : null;
-}
+import { parseYoutubeId, youtubeEmbedUrl } from './youtube';
 
 /** Background music sits at 30/100 — present, but never over the reading. */
 const MUSIC_VOLUME = 0.3;
@@ -25,7 +19,7 @@ type Kind = { kind: 'synth' } | { kind: 'yt'; id: string } | { kind: 'file'; url
 
 function musicKind(url: string): Kind {
   if (!url) return { kind: 'synth' };
-  const yt = youtubeId(url);
+  const yt = parseYoutubeId(url);
   if (yt) return { kind: 'yt', id: yt };
   return { kind: 'file', url };
 }
@@ -175,7 +169,7 @@ export function useMusic(url: string, title = '') {
     shouldResume: () => wantsPlayback.current,
     isPlaying: () => {
       const k = musicKind(url);
-      if (k.kind === 'file') return !!audio.current && !audio.current.paused && audio.current.readyState >= 3;
+      if (k.kind === 'file') return !!audio.current && !audio.current.paused && !audio.current.ended;
       if (k.kind === 'synth') return ctx.current?.state === 'running' && timer.current !== undefined;
       return activePlayback.current;
     },
@@ -188,7 +182,10 @@ export function useMusic(url: string, title = '') {
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
     try {
       navigator.mediaSession.setActionHandler('play', start);
-      navigator.mediaSession.setActionHandler('pause', stop);
+      // OS audio focus changes (e.g. switching to a banking app while the envelope
+      // modal is open) invoke 'pause'. Keep wantsPlayback intact so returning to
+      // the invitation resumes music automatically; only the UI mute button stops it.
+      navigator.mediaSession.setActionHandler('pause', pausePlayback);
     } catch { /* action handlers are optional on older browsers */ }
     return () => {
       try {
@@ -196,7 +193,7 @@ export function useMusic(url: string, title = '') {
         navigator.mediaSession.setActionHandler('pause', null);
       } catch { /* ignore unsupported cleanup */ }
     };
-  }, [playing, start, stop, title]);
+  }, [pausePlayback, playing, start, title]);
 
   /* A changing URL means a new source: Studio edits, but also the published
      config arriving from Supabase a moment after the page opened. That second case
@@ -250,7 +247,7 @@ export function useMusic(url: string, title = '') {
 
   const setYtFrame = useCallback((frame: HTMLIFrameElement | null) => { ytFrame.current = frame; }, []);
   const ytSrc = kind.kind === 'yt'
-    ? 'https://www.youtube-nocookie.com/embed/' + kind.id + '?loop=1&playlist=' + kind.id + '&controls=0&modestbranding=1&playsinline=1&enablejsapi=1'
+    ? youtubeEmbedUrl(url, typeof location !== 'undefined' ? location.origin : '')
     : '';
 
   // Keep the player mounted before the opening tap; mounting it only after the

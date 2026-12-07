@@ -34,26 +34,42 @@ export function bindMusicVisibility(playback: Playback) {
     if (hidden) { cancelRetry(); playback.pause(); }
     else recover();
   };
+  const onVisibilityChange = () => {
+    if (!document.hidden) leaving = false;
+    notify();
+  };
   const onHide = () => { leaving = true; notify(); };
   const onShow = () => { leaving = false; notify(); };
+  const onFocus = () => {
+    if (!document.hidden) {
+      leaving = false;
+      if (hidden) { notify(); return; }
+    }
+    if (!hidden && playback.shouldResume() && !playback.isPlaying?.()) recover();
+  };
   const onInteraction = () => {
+    if (!document.hidden && hidden) { leaving = false; notify(); return; }
     if (!hidden && playback.shouldResume() && !playback.isPlaying?.()) recover();
   };
   playback.onVisibility(hidden);
   if (hidden) playback.pause();
-  document.addEventListener('visibilitychange', notify);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('pagehide', onHide);
   window.addEventListener('pageshow', onShow);
-  window.addEventListener('focus', onInteraction);
+  window.addEventListener('focus', onFocus);
   document.addEventListener('pointerup', onInteraction, true);
+  document.addEventListener('touchend', onInteraction, true);
+  document.addEventListener('click', onInteraction, true);
   document.addEventListener('keydown', onInteraction, true);
   return () => {
     cancelRetry();
-    document.removeEventListener('visibilitychange', notify);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pagehide', onHide);
     window.removeEventListener('pageshow', onShow);
-    window.removeEventListener('focus', onInteraction);
+    window.removeEventListener('focus', onFocus);
     document.removeEventListener('pointerup', onInteraction, true);
+    document.removeEventListener('touchend', onInteraction, true);
+    document.removeEventListener('click', onInteraction, true);
     document.removeEventListener('keydown', onInteraction, true);
   };
 }

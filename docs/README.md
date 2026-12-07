@@ -3,6 +3,7 @@
 Diperbarui berdasarkan source pada 25 November 2026. Dokumen ini tidak menyatakan bahwa pemeriksaan production baru sudah dilakukan.
 
 - [README aplikasi](../README.md): menjalankan aplikasi, rute, struktur, dan pemeriksaan.
+- [Product Requirements Document (PRD)](prd.md): spesifikasi menyeluruh seluruh aplikasi, temuan bug/risiko saat ini, dan peta jalan fitur.
 - [Fitur dan batasan saat ini](current-features.md): perilaku tamu serta alat pengelola yang tersedia.
 - [Operasional production](production-configuration.md): environment, migration, domain, deploy, monitoring, dan pemulihan.
 

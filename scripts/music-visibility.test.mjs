@@ -145,3 +145,37 @@ test('unmounted pages remove their playback listeners', () => scenario(s => {
   s.win.dispatchEvent(new Event('pageshow'));
   assert.deepEqual(s.calls, []);
 }));
+
+test('touchend and click inside an open modal recover blocked playback when pointerup was cancelled by scroll', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const eventName of ['touchend', 'click']) {
+    let allowed = false;
+    let running = false;
+    let attempts = 0;
+    scenario(s => {
+      s.intent(true);
+      s.visibility(true);
+      s.visibility(false);
+      for (const delay of [300, 700, 1500]) t.mock.timers.tick(delay);
+      assert.equal(running, false);
+      allowed = true;
+      s.doc.dispatchEvent(new Event(eventName));
+      assert.equal(running, true, `${eventName} must unlock and resume music`);
+      assert.equal(attempts, 5);
+    }, false, { isPlaying: () => running, resume: () => { attempts++; running = allowed; } });
+  }
+});
+
+test('returning from an external app after an unpaired pagehide clears leaving state and resumes music', () => scenario(s => {
+  s.intent(true);
+  s.win.dispatchEvent(new Event('pagehide'));
+  s.doc.hidden = true;
+  s.doc.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(s.calls, ['pause']);
+
+  // External mobile app handoff (e.g. banking app from envelope modal) returns via visibilitychange/focus without pageshow.
+  s.doc.hidden = false;
+  s.doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(s.isHidden(), false);
+  assert.deepEqual(s.calls, ['pause', 'resume']);
+}));

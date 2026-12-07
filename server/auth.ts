@@ -1,11 +1,12 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { ApiRequest, ApiResponse, header } from './http.js';
+import { header, type ApiRequest, type ApiResponse } from './http.js';
 
 const SESSION_COOKIE = 'wedding_session';
 const CSRF_COOKIE = 'wedding_csrf';
 const SESSION_AGE_SECONDS = 8 * 60 * 60;
 
-type Session = { role: 'admin'; exp: number; csrf: string };
+export type SessionRole = 'admin' | 'usher';
+export type Session = { role: SessionRole; exp: number; csrf: string };
 
 function secret() {
   const value = process.env.SESSION_SECRET || '';
@@ -30,8 +31,8 @@ function safeEqual(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function verifyPassword(password: string) {
-  const parts = (process.env.ADMIN_PASSWORD_HASH || '').split('$');
+function matchesHash(password: string, rawHash: string) {
+  const parts = rawHash.split('$');
   if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
   const [, nText, rText, pText, saltText, expectedText] = parts;
   const N = Number(nText), r = Number(rText), p = Number(pText);
@@ -45,9 +46,20 @@ export function verifyPassword(password: string) {
   } catch { return false; }
 }
 
-export function createSession() {
+export function verifyPassword(password: string) {
+  return matchesHash(password, process.env.ADMIN_PASSWORD_HASH || '');
+}
+
+export function verifyCredentials(password: string): SessionRole | null {
+  if (matchesHash(password, process.env.ADMIN_PASSWORD_HASH || '')) return 'admin';
+  const usherHash = process.env.USHER_PASSWORD_HASH || '';
+  if (usherHash.startsWith('scrypt$') && matchesHash(password, usherHash)) return 'usher';
+  return null;
+}
+
+export function createSession(role: SessionRole = 'admin') {
   const session: Session = {
-    role: 'admin',
+    role,
     exp: Math.floor(Date.now() / 1000) + SESSION_AGE_SECONDS,
     csrf: randomBytes(24).toString('base64url')
   };
@@ -62,7 +74,7 @@ export function readSession(req: ApiRequest): Session | null {
   if (!payload || !supplied || !safeEqual(signature(payload), supplied)) return null;
   try {
     const value = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Session;
-    if (value.role !== 'admin' || !value.csrf || value.exp <= Math.floor(Date.now() / 1000)) return null;
+    if ((value.role !== 'admin' && value.role !== 'usher') || !value.csrf || value.exp <= Math.floor(Date.now() / 1000)) return null;
     return value;
   } catch { return null; }
 }

@@ -10,10 +10,11 @@ const supabase = read('server/supabase.ts');
 const migration = read('supabase/migrations/202609160001_initial_schema.sql');
 const featureMigration = read('supabase/migrations/202611060001_rsvp_and_config_history.sql');
 const giftMigration = read('supabase/migrations/202611270001_guest_wedding_gift.sql');
+const p0Migration = read('supabase/migrations/202612070001_p0_fixes.sql');
 
 const publicActions = ['bootstrap', 'getGuest', 'listWishes', 'wishStatus', 'rsvp', 'addWish', 'track'];
 const adminActions = [
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'upsertGuest', 'deleteGuest',
+  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
   'markGuestWaSent', 'checkIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ];
 const serverActions = [...new Set([...publicActions, ...adminActions])];
@@ -56,6 +57,9 @@ requireText(featureMigration, 'revoke all on table public.invitation_config_vers
 requireText(giftMigration, 'show_wedding_gift boolean not null default true', 'Wedding Gift harus aktif secara default');
 requireText(giftMigration, "'showWeddingGift', v_guest.show_wedding_gift", 'bootstrap harus membawa pengaturan hadiah tamu');
 requireText(giftMigration, 'if not v_guest.show_wedding_gift then', 'detail hadiah harus disaring berdasarkan tamu');
+requireText(p0Migration, "'invited', v_guest.invited", 'bootstrap harus membawa kuota kursi tamu');
+requireText(p0Migration, 'p_guest_count > 2', 'submit_rsvp harus tetap fleksibel hingga 2 kursi');
+requireText(p0Migration, "'alreadyCheckedIn'", 'check_in_guest harus mengembalikan status duplikasi check-in');
 
 if (failed) process.exit(1);
 console.log(`✓ Contract ${publicActions.length} public + ${adminActions.length} admin action sinkron dengan Supabase.`);

@@ -63,6 +63,16 @@ const buckets = new Map<string, Bucket>();
  * a distributed, globally consistent limit; this layer limits accidental bursts
  * and single-instance abuse even before the firewall is configured.
  */
+export function isRateLimited(key: string, limit: number) {
+  const now = Date.now();
+  const current = buckets.get(key);
+  if (!current || current.resetAt <= now) return { limited: false, retryAfter: 0 };
+  return {
+    limited: current.count >= limit,
+    retryAfter: Math.max(1, Math.ceil((current.resetAt - now) / 1000))
+  };
+}
+
 export function rateLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now();
   const current = buckets.get(key);

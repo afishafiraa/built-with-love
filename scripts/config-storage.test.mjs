@@ -226,3 +226,106 @@ test('guest list preserves explicit gift choices and defaults older records to v
   const guests = await callSupabase('listGuests');
   assert.deepEqual(guests.map(g => [g.id, g.showWeddingGift]), [['hidden', false], ['shown', true], ['legacy', true]]);
 });
+
+test('admin getGuestById returns check-in, RSVP, seat allowance, and category while public getGuest stays minimal', async () => {
+  responses.push(resolvedGuest, {
+    status: 200,
+    body: {
+      id: 'test-guest',
+      name: 'Budi Santoso',
+      category: 'VIP',
+      invited: 2,
+      rsvp: 'yes',
+      guest_count: 2,
+      checked_in_at: '2027-01-03T02:15:00Z'
+    }
+  });
+  assert.deepEqual(await callSupabase('getGuestById', { guestId: 'ref:' + reference }), {
+    id: 'test-guest',
+    name: 'Budi Santoso',
+    category: 'VIP',
+    invited: 2,
+    rsvp: 'yes',
+    guests: 2,
+    checkedInAt: '2027-01-03T02:15:00Z'
+  });
+
+  responses.push(resolvedGuest, {
+    status: 200,
+    body: { id: 'test-guest', name: 'Budi Santoso' }
+  });
+  assert.deepEqual(await callSupabase('getGuest', { inviteKey: reference }), {
+    id: 'test-guest',
+    name: 'Budi Santoso'
+  });
+});
+
+test('check-in detects duplicate arrival even when pre-migration RPC returns a plain boolean', async () => {
+  responses.push(
+    { status: 200, body: { id: 'test-guest', invite_token: '12345678', checked_in_at: '2027-01-03T02:15:00Z' } },
+    { status: 200, body: true }
+  );
+  assert.deepEqual(await callSupabase('checkIn', { guestId: 'ref:' + reference }), {
+    ok: true,
+    alreadyCheckedIn: true,
+    checkedInAt: '2027-01-03T02:15:00Z'
+  });
+});
+
+test('single-seat invitations remain flexible and allow reserving up to 2 guests', async () => {
+  responses.push(
+    { status: 200, body: { id: 'single-guest', invite_token: '12345678', invited: 1 } },
+    { status: 200, body: true }
+  );
+  assert.equal(await callSupabase('rsvp', { inviteKey: reference, name: 'Single Guest', rsvp: 'yes', guests: 2 }), null);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].path, '/rest/v1/rpc/submit_rsvp');
+  assert.equal(requests[1].body.p_guest_count, 2);
+});
+
+test('reference bootstrap propagates invited allowance from guest row when missing in pre-migration RPC output', async () => {
+  responses.push(
+    { status: 200, body: { id: 'single-guest', invite_token: '12345678', invited: 1 } },
+    { status: 200, body: { config, guest: { id: 'single-guest', name: 'Single Guest', rsvp: null, guests: 0 } } }
+  );
+  const bootstrapped = await callSupabase('bootstrap', { inviteKey: reference });
+  assert.equal(bootstrapped.guest.invited, 1);
+});
+
+test('createAudioUpload enforces 10 MB max limit and preserves readable song slug in storage path', async () => {
+  await assert.rejects(
+    callSupabase('createAudioUpload', { mime: 'audio/mpeg', size: 10 * 1024 * 1024 + 1, name: 'Too Big.mp3' }),
+    /audio too large/
+  );
+  assert.equal(requests.length, 0);
+
+  responses.push({ status: 200, body: { url: '/object/upload/sign/invitation-audio/2026/song.mp3?token=abc' } });
+  const ticket = await callSupabase('createAudioUpload', { mime: 'audio/wav', size: 4 * 1024 * 1024, name: 'Lagu Akad Violin.wav' });
+  assert.match(ticket.url, /lagu-akad-violin\.wav$/);
+});
+
+test('listAudioTracks and deleteAudioTrack manage uploaded songs in invitation-audio bucket', async () => {
+  responses.push(
+    { status: 200, body: [{ name: '2026', id: null }] },
+    {
+      status: 200,
+      body: [{
+        name: 'a1b2c3d4--lagu-akad-violin.mp3',
+        id: 'file-1',
+        created_at: '2026-12-07T04:00:00Z',
+        metadata: { size: 4200000, mimetype: 'audio/mpeg' }
+      }]
+    }
+  );
+  const tracks = await callSupabase('listAudioTracks');
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].path, '2026/a1b2c3d4--lagu-akad-violin.mp3');
+  assert.equal(tracks[0].title, 'lagu akad violin');
+  assert.equal(tracks[0].size, 4200000);
+  assert.match(tracks[0].url, /2026\/a1b2c3d4--lagu-akad-violin\.mp3$/);
+
+  await assert.rejects(callSupabase('deleteAudioTrack', { path: '../secret.mp3' }), /invalid audio path/);
+
+  responses.push({ status: 200, body: [{ name: '2026/a1b2c3d4--lagu-akad-violin.mp3' }] });
+  assert.equal(await callSupabase('deleteAudioTrack', { path: '2026/a1b2c3d4--lagu-akad-violin.mp3' }), true);
+});

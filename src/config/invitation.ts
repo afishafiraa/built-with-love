@@ -61,6 +61,7 @@ const TEMPLATE_CONFIG: WeddingConfig = {
   giftAddressHolder: "Ave · 0812 3456 7890",
   musicUrl: "",
   musicTitle: "",
+  deletedBuiltinTracks: [],
   displayFont: "Cookie",
   bodyFont: "Quicksand",
   hashtag: "#PabloAveWedding",
@@ -73,20 +74,27 @@ const TEMPLATE_CONFIG: WeddingConfig = {
    real content never reaches the repo. A glob (not a static import) is used
    because the file is absent on CI/Vercel — an unmatched glob is simply `{}`.
    Gated on DEV so a production bundle is built from the placeholders only. */
-const localModules = import.meta.glob<{ default?: Partial<WeddingConfig> }>(
-  './invitation.local.ts',
-  { eager: true }
-);
-const LOCAL_OVERRIDES = import.meta.env.DEV
+const localModules = typeof import.meta.glob === 'function'
+  ? import.meta.glob<{ default?: Partial<WeddingConfig> }>('./invitation.local.ts', { eager: true })
+  : {};
+const LOCAL_OVERRIDES = import.meta.env?.DEV
   ? Object.values(localModules)[0]?.default
   : undefined;
 
 function merge(base: WeddingConfig, partial: Partial<WeddingConfig> | null | undefined): WeddingConfig {
-  const out: WeddingConfig = { ...base, assets: { ...base.assets } };
+  const out: WeddingConfig = {
+    ...base,
+    assets: { ...base.assets },
+    deletedBuiltinTracks: [...(base.deletedBuiltinTracks || [])]
+  };
   if (!partial || typeof partial !== 'object') return out;
   for (const [k, v] of Object.entries(partial)) {
     if (v === undefined || v === null) continue;
-    if (k === 'assets') { if (typeof v === 'object') out.assets = { ...(v as Record<string, string>) }; continue; }
+    if (k === 'assets') { if (typeof v === 'object' && !Array.isArray(v)) out.assets = { ...(v as Record<string, string>) }; continue; }
+    if (k === 'deletedBuiltinTracks') {
+      if (Array.isArray(v)) out.deletedBuiltinTracks = v.filter((item): item is string => typeof item === 'string');
+      continue;
+    }
     if (k in base) (out as unknown as Record<string, unknown>)[k] = v;
   }
   /* The visual system now uses one friendly handwriting face and one rounded

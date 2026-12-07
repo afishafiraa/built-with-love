@@ -308,7 +308,10 @@ html.bl-document { scroll-padding-top: 12px; scroll-behavior: smooth; }
 .ig-wish-note { position: relative; padding: 22px 0; border-top: 1px solid #AB9776; }
 .ig-wish-meta h3 { margin: 0; font: 600 18px/1.4 'Fraunces', Georgia, serif; color: var(--garden-rose); }
 .ig-wish-meta time { font: 500 11px/1.5 var(--f-ui); color: #655747; }
-.ig-wish-note > p { margin: 12px 0 0; font-size: 14px; line-height: 1.85; white-space: pre-line; }
+.ig-wish-note > p { margin: 12px 0 0; max-height: 135px; overflow-y: auto; overscroll-behavior-y: contain; padding-right: 6px; font-size: 14px; line-height: 1.85; white-space: pre-line; scrollbar-width: thin; scrollbar-color: #B39A70 transparent; }
+.ig-wish-note > p::-webkit-scrollbar { width: 5px; height: 5px; }
+.ig-wish-note > p::-webkit-scrollbar-thumb { background: #B39A70; border-radius: 999px; }
+.ig-wish-note > p::-webkit-scrollbar-track { background: transparent; }
 .ig-theatre .ig-closing { padding-top: 60px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); background: var(--garden-green); color: #FFF9EF; }
 .ig-closing .ig-hashtag-kicker { color: #FFF9EF; }
 .ig-closing .bl-hashtag { color: #FFEAB0; }

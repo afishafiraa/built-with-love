@@ -33,7 +33,7 @@ type Database = {
       submit_rsvp: { Args: { p_invite_key: string; p_name: string; p_rsvp: string; p_guest_count: number }; Returns: boolean };
       submit_wish: { Args: { p_invite_key: string; p_name: string; p_text: string; p_request_id: string }; Returns: string };
       mark_invitation_opened: { Args: { p_invite_key: string; p_event: string }; Returns: boolean };
-      check_in_guest: { Args: { p_guest_code: string }; Returns: boolean };
+      check_in_guest: { Args: { p_guest_code: string }; Returns: boolean | JsonRecord };
       publish_invitation_config: { Args: { p_data: JsonRecord; p_note: string }; Returns: number };
       restore_invitation_config_version: { Args: { p_version_id: number }; Returns: JsonRecord };
     };
@@ -112,8 +112,29 @@ async function findGuest(code: string) {
   const result = parts
     ? await query.eq('id', parts.id).eq('invite_token', parts.token).maybeSingle()
     : await query.eq('id', code).maybeSingle();
-  const row = value('getGuestById', result as DatabaseResult<JsonRecord>);
+  const row = value('getGuest', result as DatabaseResult<JsonRecord>);
   return row ? { id: stringValue(row.id), name: stringValue(row.name) } : null;
+}
+
+async function findGuestForCheckIn(code: string) {
+  const client = database();
+  const parts = inviteParts(code);
+  const query = client.from('guests').select('id,name,category,invited,rsvp,guest_count,checked_in_at');
+  const result = parts
+    ? await query.eq('id', parts.id).eq('invite_token', parts.token).maybeSingle()
+    : await query.eq('id', code).maybeSingle();
+  const row = value('getGuestById', result as DatabaseResult<JsonRecord>);
+  if (!row) return null;
+  const rsvp = stringValue(row.rsvp);
+  return {
+    id: stringValue(row.id),
+    name: stringValue(row.name),
+    category: stringValue(row.category),
+    invited: Number(row.invited) || 1,
+    rsvp: rsvp === 'yes' || rsvp === 'no' ? rsvp : '',
+    guests: Number(row.guest_count) || 0,
+    checkedInAt: stringValue(row.checked_in_at)
+  };
 }
 
 async function listGuests() {
@@ -200,32 +221,109 @@ async function uploadImage(payload: JsonRecord) {
   return { url: publicUrl };
 }
 
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const AUDIO_PATH_PATTERN = /^(?:\d{4}\/)?[a-zA-Z0-9._-]+\.(mp3|m4a|mp4|wav|ogg|aac)$/i;
+
+function audioDisplayTitle(filename: string) {
+  const withoutExt = filename.replace(/\.[^.]+$/, '');
+  const slugPart = withoutExt.includes('--') ? withoutExt.split('--').slice(1).join('--') : withoutExt;
+  return slugPart.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Musik unggahan';
+}
+
 async function createAudioUpload(payload: JsonRecord) {
   const mime = stringValue(payload.mime);
   const extension = ({
-    'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'video/mp4': 'mp4'
+    'audio/mpeg': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/ogg': 'ogg',
+    'audio/aac': 'aac',
+    'video/mp4': 'mp4'
   } as Record<string, string>)[mime];
   const size = Number(payload.size);
   if (!extension) throw new Error('invalid audio type');
-  if (!Number.isInteger(size) || size < 1 || size > 15_000_000) throw new Error('audio too large');
+  if (!Number.isInteger(size) || size < 1 || size > MAX_AUDIO_BYTES) throw new Error('audio too large');
 
-  const path = `${new Date().getUTCFullYear()}/${randomUUID()}.${extension}`;
+  const safeSlug = stringValue(payload.name)
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48) || 'musik';
+  const path = `${new Date().getUTCFullYear()}/${randomUUID().slice(0, 8)}--${safeSlug}.${extension}`;
   const bucket = database().storage.from('invitation-audio');
   const signed = await bucket.createSignedUploadUrl(path);
   if (signed.error) databaseError('createAudioUpload', signed.error);
   if (!signed.data) throw new Error('database_unavailable');
   return {
+    path,
     signedUrl: signed.data.signedUrl,
     url: bucket.getPublicUrl(path).data.publicUrl
   };
+}
+
+type StorageItem = {
+  name: string;
+  id?: string | null;
+  created_at?: string | null;
+  metadata?: { size?: number } | null;
+};
+
+async function listAudioTracks() {
+  const bucket = database().storage.from('invitation-audio');
+  const root = await bucket.list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+  if (root.error) databaseError('listAudioTracks', root.error);
+  const entries = (root.data || []) as StorageItem[];
+
+  const tracks: { path: string; title: string; url: string; size: number; createdAt: string }[] = [];
+  const collectFile = (prefix: string, item: StorageItem) => {
+    const fullPath = prefix ? `${prefix}/${item.name}` : item.name;
+    if (!AUDIO_PATH_PATTERN.test(fullPath)) return;
+    tracks.push({
+      path: fullPath,
+      title: audioDisplayTitle(item.name),
+      url: bucket.getPublicUrl(fullPath).data.publicUrl,
+      size: Number(item.metadata?.size) || 0,
+      createdAt: stringValue(item.created_at)
+    });
+  };
+
+  for (const entry of entries) {
+    if (!entry.id && /^\d{4}$/.test(entry.name)) {
+      const sub = await bucket.list(entry.name, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+      if (sub.error) databaseError('listAudioTracks', sub.error);
+      for (const file of (sub.data || []) as StorageItem[]) collectFile(entry.name, file);
+    } else {
+      collectFile('', entry);
+    }
+  }
+
+  return tracks.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+async function deleteAudioTrack(payload: JsonRecord) {
+  const path = stringValue(payload.path).trim();
+  if (!path || path.includes('..') || !AUDIO_PATH_PATTERN.test(path)) {
+    throw new Error('invalid audio path');
+  }
+  const bucket = database().storage.from('invitation-audio');
+  const removed = await bucket.remove([path]);
+  if (removed.error) databaseError('deleteAudioTrack', removed.error);
+  return (removed.data?.length || 0) > 0;
 }
 
 export async function callSupabase(action: string, payload: JsonRecord = {}) {
   const client = database();
   const adminRef = (action === 'getGuestById' || action === 'checkIn') && stringValue(payload.guestId).startsWith('ref:');
   const refToken = decodeInviteRef(adminRef ? stringValue(payload.guestId).slice(4) : payload.inviteKey);
+  let resolvedInvited: number | undefined;
+  let priorCheckedInAt = '';
   if (refToken) {
-    const result = await client.from('guests').select('id,invite_token').eq('invite_token', refToken).maybeSingle();
+    const result = await client.from('guests').select('id,invite_token,invited,checked_in_at').eq('invite_token', refToken).maybeSingle();
     const row = value(action, result as DatabaseResult<JsonRecord>);
     if (!row) {
       if (action === 'bootstrap') return { config: null, guest: null };
@@ -234,6 +332,8 @@ export async function callSupabase(action: string, payload: JsonRecord = {}) {
       if (action === 'checkIn') return false;
       throw new Error('invalid invitation link');
     }
+    if (row.invited !== undefined && row.invited !== null) resolvedInvited = Number(row.invited) || 1;
+    priorCheckedInAt = stringValue(row.checked_in_at);
     // Existing RPCs keep using the same guest identity and legacy token pair.
     const key = stringValue(row.id) + '-' + stringValue(row.invite_token);
     payload = { ...payload, [adminRef ? 'guestId' : 'inviteKey']: key };
@@ -241,18 +341,26 @@ export async function callSupabase(action: string, payload: JsonRecord = {}) {
 
   if (action === 'bootstrap') {
     const result = await client.rpc('invitation_bootstrap', { p_invite_key: stringValue(payload.inviteKey) });
-    return value(action, result as DatabaseResult<JsonRecord>) || { config: null, guest: null };
+    const data = value(action, result as DatabaseResult<JsonRecord>) || { config: null, guest: null };
+    if (resolvedInvited !== undefined && data.guest && typeof data.guest === 'object') {
+      const guestObj = data.guest as JsonRecord;
+      if (guestObj.invited === undefined) {
+        return { ...data, guest: { ...guestObj, invited: resolvedInvited } };
+      }
+    }
+    return data;
   }
   if (action === 'dashboardData') {
     const [guests, wishes, config] = await Promise.all([listGuests(), listWishes(), readConfig()]);
     return { guests, wishes, config };
   }
   if (action === 'listGuests') return listGuests();
-  if (action === 'getGuest' || action === 'getGuestById') {
-    return findGuest(stringValue(action === 'getGuest' ? payload.inviteKey : payload.guestId));
-  }
+  if (action === 'getGuest') return findGuest(stringValue(payload.inviteKey));
+  if (action === 'getGuestById') return findGuestForCheckIn(stringValue(payload.guestId));
   if (action === 'uploadImage') return uploadImage(payload);
   if (action === 'createAudioUpload') return createAudioUpload(payload);
+  if (action === 'listAudioTracks') return listAudioTracks();
+  if (action === 'deleteAudioTrack') return deleteAudioTrack(payload);
   if (action === 'upsertGuest') return upsertGuest(payload);
   if (action === 'deleteGuest') {
     const result = await client.from('guests').delete().eq('id', stringValue(payload.id)).select('id');
@@ -278,7 +386,20 @@ export async function callSupabase(action: string, payload: JsonRecord = {}) {
   }
   if (action === 'checkIn') {
     const result = await client.rpc('check_in_guest', { p_guest_code: stringValue(payload.guestId) });
-    return value(action, result as DatabaseResult<boolean>) || false;
+    const raw = value(action, result as DatabaseResult<boolean | JsonRecord>);
+    if (raw && typeof raw === 'object') {
+      if (!raw.ok) return false;
+      return {
+        ok: true,
+        alreadyCheckedIn: Boolean(raw.alreadyCheckedIn),
+        checkedInAt: stringValue(raw.checkedInAt)
+      };
+    }
+    if (!raw) return false;
+    if (priorCheckedInAt) {
+      return { ok: true, alreadyCheckedIn: true, checkedInAt: priorCheckedInAt };
+    }
+    return true;
   }
   if (action === 'listWishes') {
     if (payload.all === true) return listWishes();

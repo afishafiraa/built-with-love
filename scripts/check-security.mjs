@@ -2,13 +2,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const banned = [
-  'VITE_ADMIN_PIN',
+  'VITE_ADMIN_PIN', 'VITE_USHER_PASSWORD',
   'VITE_CLOUDINARY_PRESET', 'VITE_CLOUDINARY_CLOUD',
   'VITE_SUPABASE_SECRET_KEY', 'VITE_SUPABASE_SERVICE_ROLE_KEY'
 ];
 const secretKeys = [
   ...banned, 'SUPABASE_SECRET_KEY',
-  'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD_HASH', 'SESSION_SECRET',
+  'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD_HASH', 'USHER_PASSWORD_HASH', 'SESSION_SECRET',
   'CRON_SECRET', 'KEEPALIVE_SECRET'
 ];
 const files = [];

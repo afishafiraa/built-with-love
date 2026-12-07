@@ -29,6 +29,8 @@ export interface WeddingConfig {
   bank2Name: string; bank2Acct: string; bank2Holder: string;
   giftAddressLabel: string; giftAddress: string; giftAddressHolder: string;
   musicUrl: string; musicTitle: string;
+  /** Built-in audio URLs explicitly deleted from the Studio music library. */
+  deletedBuiltinTracks?: string[];
   /** Script face for headings & names, and the reading face (see src/config/fonts.ts). */
   displayFont: string; bodyFont: string;
   hashtag: string;

@@ -10,7 +10,8 @@ Browser memanggil Vercel Functions same-origin (`/api/auth`, `/api/public`, `/ap
 | --- | --- |
 | `SUPABASE_URL` | URL project database, server-only. |
 | `SUPABASE_SECRET_KEY` | Secret key database, server-only. |
-| `ADMIN_PASSWORD_HASH` | Hash hasil `npm run security:set-password`. |
+| `ADMIN_PASSWORD_HASH` | Hash password admin penuh (`/dashboard`, `/studio`, `/checkin`), hasil `npm run security:set-password`. |
+| `USHER_PASSWORD_HASH` | Opsional, hash password khusus petugas meja penerima tamu (hanya memiliki akses ke `/checkin`). Buat dengan `npm run security:set-password`. |
 | `SESSION_SECRET` | Nilai acak minimal 32 karakter untuk sesi admin. |
 | `CRON_SECRET` | Nilai acak minimal 32 karakter untuk Vercel Cron. |
 | `KEEPALIVE_SECRET` | Opsional, token terpisah untuk monitor VPS. |
@@ -31,6 +32,7 @@ Jalankan migration yang belum diterapkan dalam urutan nama, sebelum merilis kode
 3. [RSVP dan riwayat konfigurasi](../supabase/migrations/202611060001_rsvp_and_config_history.sql): bootstrap RSVP serta versi publish/restore Studio.
 4. [Batas ucapan](../supabase/migrations/202611160001_wish_limit.sql): maksimal dua ucapan per undangan dan penanganan retry.
 5. [Wedding Gift per tamu](../supabase/migrations/202611270001_guest_wedding_gift.sql): pengaturan tampil/sembunyi hadiah; default aktif untuk tamu lama dan baru. Bootstrap tamu tanpa hadiah tidak mengirim detail rekening dan alamat hadiah.
+6. [RSVP fleksibel 1–2 kursi, deteksi duplikasi check-in, & batas audio 10 MB](../supabase/migrations/202612070001_p0_fixes.sql): mengizinkan tamu memilih 1 atau 2 kursi saat RSVP, status `alreadyCheckedIn` beserta waktu kedatangan pertama pada RPC check-in, serta batas ukuran file 10 MB per lagu pada bucket `invitation-audio`.
 
 Di Dashboard, gunakan **Edit → Tampilkan Wedding Gift → Simpan perubahan** untuk mengatur tamu tertentu. Pengaturan juga tersedia saat menambah tamu. Link tetap sama; perubahan terlihat setelah tamu memuat ulang undangan. Preview Studio tetap menampilkan hadiah jika detail hadiah terisi.
 

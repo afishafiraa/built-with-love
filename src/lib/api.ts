@@ -5,7 +5,27 @@ import type { Guest, WeddingConfig, Wish } from '../types';
 
 type PublicBootstrap = {
   config: Partial<WeddingConfig> | null;
-  guest: { id: string; name: string; rsvp?: 'yes' | 'no' | null; guests?: number; showWeddingGift?: boolean } | null;
+  guest: { id: string; name: string; invited?: number; rsvp?: 'yes' | 'no' | null; guests?: number; showWeddingGift?: boolean } | null;
+};
+
+export type CheckInGuest = {
+  id: string;
+  name: string;
+  category?: string;
+  invited?: number;
+  rsvp?: 'yes' | 'no' | '';
+  guests?: number;
+  checkedInAt?: string;
+};
+
+export type CheckInResult = boolean | { ok: boolean; alreadyCheckedIn: boolean; checkedInAt: string } | null;
+
+export type UploadedAudioTrack = {
+  path: string;
+  title: string;
+  url: string;
+  size: number;
+  createdAt: string;
 };
 
 export type ConfigVersion = { id: number; config: Partial<WeddingConfig>; note: string; createdAt: string };
@@ -14,7 +34,7 @@ export type ConfigVersion = { id: number; config: Partial<WeddingConfig>; note: 
 export const backendReady = import.meta.env.VITE_DEMO_MODE !== 'true';
 
 const ADMIN_ACTIONS = new Set([
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'upsertGuest', 'deleteGuest',
+  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
   'markGuestWaSent', 'checkIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ]);
 
@@ -100,15 +120,17 @@ export const api = {
   },
   listGuests: async () => (await call<Record<string, unknown>[]>('listGuests')).map(toGuest),
   getGuest: (inviteKey: string) => call<{ id: string; name: string } | null>('getGuest', { inviteKey }),
-  getGuestById: (guestId: string) => call<{ id: string; name: string } | null>('getGuestById', { guestId }),
+  getGuestById: (guestId: string) => call<CheckInGuest | null>('getGuestById', { guestId }),
   uploadImage: (payload: { data: string; mime: string; name: string }) => call<{ url: string }>('uploadImage', payload),
   createAudioUpload: (payload: { name: string; mime: string; size: number }) =>
-    call<{ signedUrl: string; url: string }>('createAudioUpload', payload),
+    call<{ path?: string; signedUrl: string; url: string }>('createAudioUpload', payload),
+  listAudioTracks: () => call<UploadedAudioTrack[]>('listAudioTracks'),
+  deleteAudioTrack: (path: string) => call<boolean>('deleteAudioTrack', { path }),
   upsertGuest: (guest: Partial<Guest>) => call<{ id: string; inviteToken: string }>('upsertGuest', { guest }),
   deleteGuest: (id: string) => call<boolean>('deleteGuest', { id }),
   markGuestWaSent: (id: string, sent = true) => call<string>('markGuestWaSent', { id, sent }),
   rsvp: (payload: { inviteKey: string; name: string; rsvp: 'yes' | 'no'; guests: number }) => call<void>('rsvp', payload),
-  checkIn: (guestId: string) => call<boolean | null>('checkIn', { guestId }),
+  checkIn: (guestId: string) => call<CheckInResult>('checkIn', { guestId }),
   listWishes: async (all = false, inviteKey = '') =>
     (await call<Record<string, unknown>[]>('listWishes', { all, inviteKey })).map(toWish),
   addWish: (payload: { name: string; text: string; inviteKey: string; requestId: string; website?: string }) => call<{ id: string }>('addWish', payload),

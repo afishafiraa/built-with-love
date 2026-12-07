@@ -18,6 +18,9 @@ import { useGuest } from '../lib/guest';
 import { useMusic } from '../lib/music';
 import { api, backendReady } from '../lib/api';
 import { clearQueuedRsvp, queueRsvp, startOutbox } from '../lib/outbox';
+import { checkInQrUrl } from '../lib/checkin-qr';
+import { clampGuestCount } from '../lib/rsvp-allowance';
+import { resolveStoryChapters } from '../lib/story';
 import type { Lang, WeddingConfig } from '../types';
 
 /* Blossom Garden v2 — a faithful port of the Claude Design prototype, wired to
@@ -266,7 +269,7 @@ export default function Invitation() {
             <div className="bl-clip" style={{ position: 'fixed', width: 1, height: 1, left: -10, bottom: 0, opacity: .01, pointerEvents: 'none' }}>
               {/* Load before the cover opens. iOS/Samsung allow a play command
                   from the guest's tap much more reliably than a new autoplaying iframe. */}
-              <iframe ref={music.setYtFrame} src={music.ytSrc} title="Musik latar" allow="autoplay; encrypted-media" style={{ width: 240, height: 240, border: 0 }}
+              <iframe ref={music.setYtFrame} src={music.ytSrc} title="Musik latar" allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" style={{ width: 240, height: 240, border: 0 }}
                 onLoad={e => music.onYtLoad(e.currentTarget)} />
             </div>
           )}
@@ -521,6 +524,7 @@ function DayCard({ cfg, t, lang, dateLabel, guest }: S & { lang: Lang; dateLabel
   const address = cfg.address?.trim() || [cfg.venue, cfg.city].filter(Boolean).join(', ');
   const mapQuery = cfg.mapsQuery || address;
   const phone = cfg.dayContactPhone.replace(/[^+\d]/g, '');
+  const qrUrl = checkInQrUrl(location.origin, guest.inviteToken, guest.id);
   return (
     <section id="today" tabIndex={-1} className="bl-sec bl-day-section" data-screen-label="Hari Ini" aria-label={t.todayKicker}>
       <div className="bl-day-card bl-reveal-card">
@@ -544,8 +548,8 @@ function DayCard({ cfg, t, lang, dateLabel, guest }: S & { lang: Lang; dateLabel
           {parking && <div><span className="bl-day-label">{t.todayParking}</span><p>{parking}</p></div>}
           {(cfg.dayContactName || phone) && <div><span className="bl-day-label">{t.todayContact}</span><p>{cfg.dayContactName}{cfg.dayContactName && phone ? ' · ' : ''}{phone && <a href={'tel:' + phone}>{cfg.dayContactPhone}</a>}</p></div>}
         </div>}
-        {guest.rsvp === 'yes' && guest.id && <div className="bl-day-qr">
-          <QRCodeCanvas value={location.origin + '/checkin?g=' + encodeURIComponent(guest.id)} size={116} marginSize={1} fgColor={DEEP} bgColor={CARD} />
+        {guest.rsvp === 'yes' && qrUrl && <div className="bl-day-qr">
+          <QRCodeCanvas value={qrUrl} size={116} marginSize={1} fgColor={DEEP} bgColor={CARD} />
           <div><strong>{t.qrTitle}</strong><p>{t.qrNote}</p></div>
         </div>}
       </div>
@@ -645,26 +649,8 @@ function Events({ cfg, t, dateLabel, lang }: S & { dateLabel: string; lang: Lang
 }
 
 function Story({ cfg, t, lang }: S & { lang: Lang }) {
-  const c = cfg as unknown as Record<string, string>;
-  const englishFallback = [
-    { title: 'First Meeting', body: 'One campus project brought together two people who did not yet know it was the beginning of everything.' },
-    { title: 'Walking Together', body: 'Solo and Jakarta taught us the meaning of waiting and choosing one another with intention.' },
-    { title: 'The Proposal', body: 'In a garden filled with flowers, one question was answered with one word.' },
-    { title: 'Our Wedding Day', body: 'The same ribbon now binds two families together as one.' }
-  ];
   const orns = ['orn-story-1', 'orn-story-2', 'orn-story-3', 'orn-story-4'];
-  const chapters = [1, 2, 3, 4]
-    .map(n => {
-      const titleId = c['story' + n + 'Title'];
-      const bodyId = c['story' + n + 'Body'];
-      return {
-        n,
-        year: c['story' + n + 'Year'],
-        title: lang === 'en' ? c['story' + n + 'TitleEn'] || englishFallback[n - 1].title : titleId,
-        body: lang === 'en' ? c['story' + n + 'BodyEn'] || englishFallback[n - 1].body : bodyId
-      };
-    })
-    .filter(ch => ch.title || ch.body);
+  const chapters = resolveStoryChapters(cfg, lang);
   const threadRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = threadRef.current;
@@ -727,7 +713,7 @@ function Location({ cfg, t }: S) {
   );
 }
 
-type GuestInfo = { id: string; key: string; name: string; status: string; rsvp: 'yes' | 'no' | null; guests: number; showWeddingGift: boolean };
+type GuestInfo = { id: string; inviteToken: string; key: string; name: string; status: string; invited: 1 | 2; rsvp: 'yes' | 'no' | null; guests: number; showWeddingGift: boolean };
 
 function GiftRsvpSection({ cfg, t, guest, preview, onOpenGift }: S & {
   guest: GuestInfo; preview: boolean; onOpenGift: () => void;
@@ -764,9 +750,9 @@ function Rsvp({ t, guest, preview }: { t: Copy; guest: GuestInfo; preview: boole
   const [name, setName] = useState(preview ? saved?.name || guest.name : guest.name);
   useAutoName(guest.name, name, setName, !!saved && preview);
   const [attend, setAttend] = useState<'yes' | 'no' | null>(preview ? saved?.attend || null : guest.rsvp);
-  // One invitation may confirm no more than two people. Clamp old local values
-  // too, so an answer saved before this limit cannot be re-submitted above it.
-  const [guests, setGuests] = useState(() => Math.min(2, Math.max(1, (preview ? saved?.guests : guest.guests) || 1)));
+  const qrUrl = checkInQrUrl(location.origin, guest.inviteToken, guest.id);
+  // Keep guest reservation flexible up to 2 people regardless of initial quota estimate.
+  const [guests, setGuests] = useState(() => clampGuestCount((preview ? saved?.guests : guest.guests) || 1));
   const [done, setDone] = useState(preview ? !!saved : !!guest.rsvp);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -786,7 +772,7 @@ function Rsvp({ t, guest, preview }: { t: Copy; guest: GuestInfo; preview: boole
     if (preview || guest.status !== 'valid') return;
     if (guest.rsvp) {
       setAttend(guest.rsvp);
-      setGuests(Math.min(2, Math.max(1, guest.guests || 1)));
+      setGuests(clampGuestCount(guest.guests || 1));
       setName(guest.name);
       setDone(true);
     } else {
@@ -799,19 +785,21 @@ function Rsvp({ t, guest, preview }: { t: Copy; guest: GuestInfo; preview: boole
     if (!attend) return setErr(t.pickAttend);
     if (!preview && !guest.key) return setErr(t.needInvite);
     setErr(''); setFailed(false); setBusy(true);
+    const confirmedGuests = attend === 'yes' ? clampGuestCount(guests) : 0;
     try {
       if (!preview && backendReady) {
-        await api.rsvp({ inviteKey: guest.key, name: name.trim(), rsvp: attend, guests: attend === 'yes' ? guests : 0 });
+        await api.rsvp({ inviteKey: guest.key, name: name.trim(), rsvp: attend, guests: confirmedGuests });
         clearQueuedRsvp(guest.key);
       }
-      const rec: RsvpSaved = { name: name.trim(), attend, guests };
+      const rec: RsvpSaved = { name: name.trim(), attend, guests: confirmedGuests };
       try { localStorage.setItem(key, JSON.stringify(rec)); } catch { /* ignore */ }
+      setGuests(confirmedGuests || 1);
       setDone(true);
       if (!preview && backendReady) window.dispatchEvent(new CustomEvent('wedding-rsvp-synced', { detail: guest.key }));
     } catch {
       // Park it so the answer is not lost if this guest never comes back to retry.
       if (!preview && backendReady) {
-        queueRsvp({ key, inviteKey: guest.key, name: name.trim(), rsvp: attend, guests: attend === 'yes' ? guests : 0 });
+        queueRsvp({ key, inviteKey: guest.key, name: name.trim(), rsvp: attend, guests: confirmedGuests });
       }
       setErr(t.sendFailed);
       setFailed(true);
@@ -869,12 +857,12 @@ function Rsvp({ t, guest, preview }: { t: Copy; guest: GuestInfo; preview: boole
             </div>
             <h3 className="ig-result-title">{t.thanks} {name}</h3>
             <p>
-              {attend === 'no' ? t.wontAttend : t.willAttend.replace('{n}', String(guests))}
+              {attend === 'no' ? t.wontAttend : guests === 1 ? t.willAttendSingle : t.willAttend.replace('{n}', String(guests))}
             </p>
-            {attend === 'yes' && guest.id && (
+            {attend === 'yes' && qrUrl && (
               <div style={{ margin: '18px auto 0', padding: '16px 16px 12px', width: 'max-content', background: PAPER, border: '1px solid rgba(104,111,77,.14)', borderRadius: 16 }}>
                 <div className="bl-kicker" style={{ marginBottom: 10 }}>{t.qrTitle}</div>
-                <QRCodeCanvas value={location.origin + '/checkin?g=' + encodeURIComponent(guest.id)} size={132} marginSize={1} fgColor={DEEP} bgColor={PAPER} />
+                <QRCodeCanvas value={qrUrl} size={132} marginSize={1} fgColor={DEEP} bgColor={PAPER} />
                 <div style={{ marginTop: 8, maxWidth: 150, font: "400 10.5px/1.5 var(--f-body)", opacity: .7 }}>{t.qrNote}</div>
               </div>
             )}
