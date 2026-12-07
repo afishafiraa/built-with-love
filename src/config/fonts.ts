@@ -3,6 +3,7 @@
    Shower) into public/fonts/ as display.woff2 / display.otf / display.ttf. */
 export const DISPLAY_FONTS: { value: string; label: string }[] = [
   { value: 'Cookie', label: 'Cookie — formal, romantis & tetap terbaca' },
+  { value: 'Caveat Brush', label: 'Caveat Brush — tulisan kuas hangat & jelas terbaca' },
   { value: 'custom', label: 'Font sendiri — public/fonts/display.woff2 / .otf / .ttf' }
 ];
 

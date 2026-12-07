@@ -123,7 +123,7 @@ html.bl-document body { background: #686F4D; }
 /* Cookie carries the romantic display moments; full legal names receive a
    separate warm serif so they stand apart from general interface copy. */
 .bl-couple-name { font-family: var(--f-display); font-weight: 400; letter-spacing: 0; }
-.bl-full-name { font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -.018em; text-wrap: balance; overflow-wrap: break-word; }
+.bl-full-name { font-family: 'Neuton', Georgia, serif; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; }
 .bl-place-name, .bl-event-date, .bl-hashtag { font-family: var(--f-body); font-weight: 600; letter-spacing: 0; text-wrap: balance; }
 .bl-event-date { color: #FFF9EF; }
 .bl-hashtag { text-transform: none; }

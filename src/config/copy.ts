@@ -1,7 +1,7 @@
 import type { Lang } from '../types';
 
 const id = {
-  and: 'dan', weddingOf: 'Pernikahan', openInvite: 'Buka Undangan',
+  and: 'dan', weddingOf: 'Kisah Menuju Selamanya', openInvite: 'Buka Undangan',
   coverKicker: 'Dengan hangat, kami mengundang Anda', guestGreeting: 'Kepada Bapak/Ibu/Saudara/i', guestDefault: 'Tamu Undangan',
   quoteSource: 'QS. Ar-Rum 21',
   quote: 'Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu dapat ketenangan hati.',
@@ -52,8 +52,8 @@ const id = {
 type Copy = typeof id;
 
 const en: Copy = {
-  and: 'and', weddingOf: 'The Wedding Of', openInvite: 'Open Invitation',
-  coverKicker: "You're invited to the wedding of", guestGreeting: 'Dear Mr./Mrs./Ms.', guestDefault: 'Our Dear Guest',
+  and: 'and', weddingOf: 'A Beautiful Beginning Of', openInvite: 'Open Invitation',
+  coverKicker: 'We warmly invite you', guestGreeting: 'Dear Mr./Mrs./Ms.', guestDefault: 'Our Dear Guest',
   quoteSource: 'QS. Ar-Rum 21',
   quote: 'And among His signs is this, that He created for you mates from among yourselves, that you may dwell in tranquillity with them.',
   quoteAlt: 'Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu dapat ketenangan hati.',
