@@ -4,7 +4,7 @@ import { actionName, invitationKey, optionalText, text } from '../server/validat
 
 const LIMITS: Record<string, [number, number]> = {
   bootstrap: [120, 60_000], getGuest: [120, 60_000], listWishes: [120, 60_000], wishStatus: [120, 60_000],
-  rsvp: [12, 10 * 60_000], addWish: [5, 10 * 60_000], track: [40, 10 * 60_000]
+  rsvp: [12, 10 * 60_000], addWish: [25, 10 * 60_000], track: [40, 10 * 60_000]
 };
 
 // Leaves enough time for a cold serverless function and one database round-trip.

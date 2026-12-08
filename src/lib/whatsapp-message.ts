@@ -43,3 +43,35 @@ export function formatInvitationMessage(guestName: string, link: string, c: Wedd
     'Wassalamualaikum Warahmatullahi Wabarakatuh.'
   ].filter(line => line !== undefined).join('\n');
 }
+
+export function formatReminderMessage(guestName: string, link: string, c: Pick<WeddingConfig, 'groomName' | 'brideName' | 'dateLabel' | 'dateLabelEn'>, lang: Lang) {
+  if (lang === 'en') {
+    const datePart = c.dateLabelEn?.trim() ? ` on ${c.dateLabelEn.trim()}` : '';
+    return [
+      'Dear ' + (guestName || 'Guest') + ',',
+      '',
+      `We hope you are doing well! As our wedding day${datePart} is approaching, we would love to kindly remind you to confirm your attendance (RSVP) via the link below so we can prepare the best welcome for you:`,
+      '',
+      link,
+      '',
+      'Thank you so much for your time, prayers, and warm wishes. We look forward to celebrating with you!',
+      '',
+      'Warm regards,',
+      c.groomName + ' & ' + c.brideName + '🤍'
+    ].join('\n');
+  }
+  const datePart = c.dateLabel?.trim() ? ` pada ${c.dateLabel.trim()}` : '';
+  return [
+    'Halo ' + (guestName || 'Bapak/Ibu/Saudara/i') + ',',
+    '',
+    'Assalamualaikum Warahmatullahi Wabarakatuh.',
+    `Menjelang hari bahagia kami${datePart}, kami bermaksud mengingatkan kembali dengan hormat untuk mengisi konfirmasi kehadiran (RSVP) melalui link undangan berikut agar kami dapat mempersiapkan penyambutan dengan sebaik-baiknya:`,
+    '',
+    link,
+    '',
+    'Terima kasih banyak atas perhatian dan doa restunya. Sampai bertemu di hari bahagia kami!',
+    '',
+    'Hormat kami,',
+    c.groomName + ' & ' + c.brideName + '🤍'
+  ].join('\n');
+}

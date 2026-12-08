@@ -40,6 +40,10 @@ function CheckInInner() {
   const [guestInfo, setGuestInfo] = useState<CheckInGuest | null>(null);
   const [state, setState] = useState<State>(code ? 'loading' : 'idle');
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<CheckInGuest[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [undoing, setUndoing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const scanHandled = useRef(false);
@@ -70,6 +74,35 @@ function CheckInInner() {
   };
 
   useEffect(() => () => stopCamera(), []);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (state !== 'idle' || trimmed.length < 2 || !backendReady) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    let active = true;
+    setSearching(true);
+    const timer = window.setTimeout(() => {
+      api.searchGuestsForCheckIn(trimmed)
+        .then(rows => {
+          if (!active) return;
+          setSearchResults(rows);
+        })
+        .catch(() => {
+          if (!active) return;
+          setSearchResults([]);
+        })
+        .finally(() => {
+          if (active) setSearching(false);
+        });
+    }, 220);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery, state]);
 
   useEffect(() => {
     if (!code) return;
@@ -168,6 +201,7 @@ function CheckInInner() {
         setState('duplicate');
         return;
       }
+      setGuestInfo(cur => cur ? { ...cur, checkedInAt: typeof saved === 'object' && saved.checkedInAt ? saved.checkedInAt : new Date().toISOString() } : cur);
       setState('ok');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan check-in.');
@@ -175,11 +209,42 @@ function CheckInInner() {
     }
   };
 
+  const undoCheckIn = async () => {
+    if (!code || undoing) return;
+    if (!window.confirm(`Batalkan status check-in untuk ${guestInfo?.name || code}?`)) return;
+    setUndoing(true);
+    setError('');
+    try {
+      const result = await api.undoCheckIn(code);
+      if (!result?.ok) {
+        setError('Data tamu tidak ditemukan.');
+        setState('err');
+        return;
+      }
+      setGuestInfo(cur => cur ? { ...cur, checkedInAt: '' } : cur);
+      setState('ready');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal membatalkan check-in.');
+      setState('err');
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  const pickSearchGuest = (guest: CheckInGuest) => {
+    const nextCode = guest.ref ? 'ref:' + guest.ref : guest.id;
+    setSearchQuery('');
+    setSearchResults([]);
+    selectCode(nextCode);
+  };
+
   const reset = () => {
     stopCamera();
     setCode('');
     setGuestInfo(null);
     setError('');
+    setSearchQuery('');
+    setSearchResults([]);
     setState('idle');
     const url = new URL(location.href);
     url.searchParams.delete('g');
@@ -243,7 +308,76 @@ function CheckInInner() {
             </label>
           )}
           {(state === 'ready' || state === 'duplicate' || state === 'err') && code && <button type="button" onClick={reset} style={outlineStyle}>Kembali ke scanner</button>}
+          {(state === 'ok' || state === 'duplicate') && code && (
+            <button
+              type="button"
+              disabled={undoing}
+              onClick={() => { void undoCheckIn(); }}
+              style={{ ...outlineStyle, borderColor: 'rgba(255,216,168,.55)', color: '#FFEAB0', opacity: undoing ? .55 : 1 }}
+            >
+              {undoing ? 'Membatalkan…' : 'Batalkan check-in (Undo)'}
+            </button>
+          )}
         </div>
+
+        {state === 'idle' && (
+          <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(255,249,239,.2)', textAlign: 'left' }}>
+            <label htmlFor="checkin-manual-search" style={{ display: 'block', marginBottom: 8, fontSize: 11, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: '#E8D5A8' }}>
+              Atau cari manual (nama / kode Ref)
+            </label>
+            <input
+              id="checkin-manual-search"
+              type="search"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Ketik minimal 2 huruf nama atau kode Ref…"
+              style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,249,239,.35)', background: 'rgba(255,249,239,.96)', color: '#2F2C26', fontSize: 15 }}
+            />
+            {searching && (
+              <div style={{ marginTop: 8, fontSize: 12, opacity: .8 }}>Mencari tamu…</div>
+            )}
+            {!searching && searchQuery.trim().length >= 2 && searchResults.length === 0 && (
+              <div style={{ marginTop: 8, fontSize: 12, opacity: .8 }}>Tamu tidak ditemukan.</div>
+            )}
+            {searchResults.length > 0 && (
+              <div style={{ display: 'grid', gap: 6, marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
+                {searchResults.map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => pickSearchGuest(item)}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 10,
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      border: '1px solid rgba(255,249,239,.22)',
+                      background: 'rgba(34,38,29,.34)',
+                      color: '#FFF9EF',
+                      textAlign: 'left',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 13.5, overflowWrap: 'anywhere' }}>{item.name}</div>
+                      <div style={{ marginTop: 2, fontSize: 11, opacity: .78 }}>
+                        {[item.category, item.ref ? `Ref. ${item.ref}` : '', rsvpSummary(item)].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    {item.checkedInAt && (
+                      <span style={{ flex: 'none', padding: '3px 8px', borderRadius: 999, background: '#FFF3D6', color: '#6E470B', fontSize: 10, fontWeight: 700 }}>
+                        Sudah hadir
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </main>
   );

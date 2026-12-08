@@ -171,7 +171,7 @@ The following issues were identified from direct source inspection and prioritiz
 | --- | --- | --- | --- | --- |
 | **P2-1** | RSVP (`submit_rsvp`, `Invitation.tsx`) | **Edited guest name in RSVP form is silently discarded by server** | `Invitation.tsx:834` lets guests edit `"Nama kamu"` (e.g., changing `"Keluarga Bpk. Budi"` to `"Budi & Sari"`), passing `p_name` to `submit_rsvp` (`202609160001_initial_schema.sql:141-170`), which validates `p_name` is non-empty **but never stores it**. | Reloading or opening on another device reverts the thanked name to `guest.name`; organizers never see the respondent's entered name. |
 | **P2-2** | CSV Export (`src/lib/csv.ts`, `Dashboard.tsx`) | **CSV export omits personal invitation URLs/`ref` & lacks formula-injection escaping** | `Dashboard.tsx:81` dumps raw `Guest` objects (missing computed `?to=...&ref=...` URL and `ref` code). `src/lib/csv.ts:6` only checks `/[",\n]/` (missing `\r` and leading `=`, `+`, `-`, `@` spreadsheet formula neutralization). | Organizers exporting CSV to share links with family helpers must reconstruct URLs manually; untrusted text if exported to Excel is not formula-escaped. |
-| **P2-3** | Public API & Loader (`api/public.ts`, `Invitation.tsx`) | **Shared NAT IP rate limit on wishes, hardcoded loader names, & time-range formatting** | 1) `api/public.ts:7` limits `addWish` to `5 / 10 min` per IP—6 colleagues on the same office Wi-Fi trigger `429`.<br>2) `Invitation.tsx:221` hardcodes `coupleShort="Hanif & Afi"` in `<InvitationLoading>` instead of dynamic/neutral text.<br>3) `splitTime` (`Invitation.tsx:95-98`) splits `"11.00 - 13.00 WIB"` into large `"11.00"` and tiny `"- 13.00 WIB"`. | Minor friction for office groups sending wishes simultaneously, hardcoded fallback during initial load, and awkward typography when time ranges are used. |
+| **P2-3** | Public API & Loader (`api/public.ts`, `Invitation.tsx`) | **Partially resolved (`addWish` NAT limit raised to 25 / 10 min); minor loader/time-range polish remains** | `api/public.ts` now allows `25 / 10 min` per IP on `addWish` (each invite token remains strictly capped at 2 wishes in Postgres). Minor cosmetic items remain: `Invitation.tsx` loader fallback text and time-range `splitTime` styling. | Office Wi-Fi groups can now submit wishes concurrently without hitting `429`. |
 
 ---
 
@@ -192,16 +192,15 @@ Given the wedding timeline, new features are strictly prioritized into **Phase 1
 4. **Universal `.ics` Calendar Download:**
    - Alongside Google Calendar, offer an instant `.ics` download (data URI / Blob) for iOS Safari / Apple Calendar / Outlook guests, parsing optional ceremony end times (`08.00 - 10.00 WIB`).
 
-### Phase 2: Wedding-Day (`Hari-H`) Reception Readiness
-5. **Upgraded Reception Check-In Desk (`/checkin`):**
-   - **Tokenized QR Codes:** Switch QR payloads in `Invitation.tsx` and `Dashboard.tsx` from `?g=<id>` to `?g=ref:<6CHAR>` and require valid token/ref for QR check-in.
-   - **Rich Arrival Card & Duplicate Scan Alert:** Return `{ id, name, category, invited, rsvp, guests, checkedInAt }` on scan. Display a prominent amber banner (**"Sudah check-in pukul 09:14 WIB"**) on repeat scans instead of a silent green confirmation, and show `category` (e.g., **VIP / Keluarga**) + RSVP seat count.
-   - **Actual Arriving Headcount (`checked_in_count`) & Undo Check-In:** Allow ushers to confirm actual arriving pax (`1` or `2`, defaulting to RSVP count) and undo accidental check-ins.
-   - **Manual Name / Ref Search Fallback:** Let ushers search guests by name or 6-character `ref` directly inside `/checkin` when a guest's phone battery is dead or QR cannot be scanned.
-6. **Dedicated Usher Role (`PETUGAS_PIN` / Scoped Session):**
-   - Add an optional `USHER_PASSWORD_HASH` environment variable issuing a `role: 'usher'` session restricted strictly to `/checkin` actions (`getGuestById`, `searchGuestsForCheckIn`, `checkIn`, `undoCheckIn`), protecting `/dashboard` destructive actions and `/studio` from reception devices. Increase/partition login rate-limit keys so shared venue Wi-Fi does not lock out staff.
-7. **Dashboard RSVP Follow-Up Filter & Reminder Template:**
-   - Add a **"Sudah dikirim · Belum RSVP"** compound filter and a polite H-14 / H-7 RSVP reminder message template in the WhatsApp preview modal.
+### Phase 2: Wedding-Day (`Hari-H`) Reception Readiness (Implemented)
+5. **Upgraded Reception Check-In Desk (`/checkin`) — Implemented:**
+   - **Tokenized QR Codes:** QR payloads use opaque `?g=ref:<6CHAR>` references.
+   - **Rich Arrival Card & Duplicate Scan Alert:** Displays `category`, RSVP guest count, and an amber duplicate-arrival banner with WIB timestamp.
+   - **Manual Name / Ref Search Fallback & Undo Check-In:** Ushers and admins can search guests directly in `/checkin` by name or 6-character `ref` (returning only check-in-safe fields, never phone numbers) and undo accidental check-ins (`undoCheckIn`).
+6. **Dedicated Usher Role (`USHER_PASSWORD_HASH`) — Implemented:**
+   - Scoped `role: 'usher'` session restricted strictly to `/checkin` (`getGuestById`, `searchGuestsForCheckIn`, `checkIn`, `undoCheckIn`), with failed-only IP login rate limiting for shared venue Wi-Fi.
+7. **Dashboard RSVP Follow-Up Filter & Reminder Template — Implemented:**
+   - Added **"Terkirim · Belum RSVP"** compound filter and a polite ID/EN **"Pengingat RSVP"** toggle inside the WhatsApp preview modal.
 
 ---
 

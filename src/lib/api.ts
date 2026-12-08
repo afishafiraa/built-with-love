@@ -10,6 +10,7 @@ type PublicBootstrap = {
 
 export type CheckInGuest = {
   id: string;
+  ref?: string;
   name: string;
   category?: string;
   invited?: number;
@@ -34,8 +35,8 @@ export type ConfigVersion = { id: number; config: Partial<WeddingConfig>; note: 
 export const backendReady = import.meta.env.VITE_DEMO_MODE !== 'true';
 
 const ADMIN_ACTIONS = new Set([
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
-  'markGuestWaSent', 'checkIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
+  'listGuests', 'getGuestById', 'searchGuestsForCheckIn', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
+  'markGuestWaSent', 'checkIn', 'undoCheckIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ]);
 
 const ATTEMPTS: Record<string, number> = { bootstrap: 1, dashboardData: 1, rsvp: 5, addWish: 1, track: 1 };
@@ -121,6 +122,8 @@ export const api = {
   listGuests: async () => (await call<Record<string, unknown>[]>('listGuests')).map(toGuest),
   getGuest: (inviteKey: string) => call<{ id: string; name: string } | null>('getGuest', { inviteKey }),
   getGuestById: (guestId: string) => call<CheckInGuest | null>('getGuestById', { guestId }),
+  searchGuestsForCheckIn: (query: string) => call<CheckInGuest[]>('searchGuestsForCheckIn', { query }),
+  undoCheckIn: (guestId: string) => call<{ ok: boolean; id: string }>('undoCheckIn', { guestId }),
   uploadImage: (payload: { data: string; mime: string; name: string }) => call<{ url: string }>('uploadImage', payload),
   createAudioUpload: (payload: { name: string; mime: string; size: number }) =>
     call<{ path?: string; signedUrl: string; url: string }>('createAudioUpload', payload),

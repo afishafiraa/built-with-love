@@ -14,8 +14,8 @@ const p0Migration = read('supabase/migrations/202612070001_p0_fixes.sql');
 
 const publicActions = ['bootstrap', 'getGuest', 'listWishes', 'wishStatus', 'rsvp', 'addWish', 'track'];
 const adminActions = [
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
-  'markGuestWaSent', 'checkIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
+  'listGuests', 'getGuestById', 'searchGuestsForCheckIn', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
+  'markGuestWaSent', 'checkIn', 'undoCheckIn', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ];
 const serverActions = [...new Set([...publicActions, ...adminActions])];
 

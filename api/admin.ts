@@ -4,11 +4,11 @@ import { clientIp, rateLimit, readJson, rejectRateLimit, requireSameOrigin, send
 import { actionName, guestCode, guestId, optionalText, text } from '../server/validation.js';
 
 const ACTIONS = new Set([
-  'listGuests', 'getGuestById', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
-  'markGuestWaSent', 'checkIn', 'listWishes', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
+  'listGuests', 'getGuestById', 'searchGuestsForCheckIn', 'uploadImage', 'createAudioUpload', 'listAudioTracks', 'deleteAudioTrack', 'upsertGuest', 'deleteGuest',
+  'markGuestWaSent', 'checkIn', 'undoCheckIn', 'listWishes', 'moderateWish', 'deleteWish', 'getConfig', 'saveConfig', 'listConfigVersions', 'restoreConfigVersion', 'dashboardData'
 ]);
 
-const USHER_ACTIONS = new Set(['getGuestById', 'checkIn']);
+const USHER_ACTIONS = new Set(['getGuestById', 'searchGuestsForCheckIn', 'checkIn', 'undoCheckIn']);
 
 // dashboardData performs three parallel database reads.
 export const maxDuration = 30;
@@ -28,7 +28,8 @@ function payloadFor(action: string, body: Record<string, unknown>) {
     return { id };
   }
   if (action === 'listWishes') return { all: true };
-  if (action === 'getGuestById' || action === 'checkIn') return { guestId: guestCode(body.guestId) };
+  if (action === 'getGuestById' || action === 'checkIn' || action === 'undoCheckIn') return { guestId: guestCode(body.guestId) };
+  if (action === 'searchGuestsForCheckIn') return { query: optionalText(body.query, 80) };
   if (action === 'deleteGuest') return { id: guestId(body.id) };
   if (action === 'deleteWish') return { id: text(body.id, 'wish id', 100) };
   if (action === 'markGuestWaSent') return { id: guestId(body.id), sent: body.sent !== false };

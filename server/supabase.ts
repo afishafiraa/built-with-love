@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { decodeInviteRef } from '../shared/invite-ref.mjs';
+import { decodeInviteRef, encodeInviteRef } from '../shared/invite-ref.mjs';
 
 type JsonRecord = Record<string, unknown>;
 type DatabaseResult<T> = { data: T | null; error: { code?: string; message: string } | null };
@@ -316,9 +316,36 @@ async function deleteAudioTrack(payload: JsonRecord) {
   return (removed.data?.length || 0) > 0;
 }
 
+async function searchGuestsForCheckIn(rawQuery: string) {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+  const client = database();
+  const refToken = decodeInviteRef(trimmed.replace(/^ref:/i, '').toUpperCase());
+  const base = client
+    .from('guests')
+    .select('id,invite_token,name,category,invited,rsvp,guest_count,checked_in_at');
+  const safeNeedle = trimmed.replace(/[%_,]/g, '');
+  if (!refToken && !safeNeedle) return [];
+  const query = refToken
+    ? base.eq('invite_token', refToken).limit(12)
+    : base.ilike('name', `%${safeNeedle}%`).order('name', { ascending: true }).limit(12);
+  const result = await query;
+  const rows = value('searchGuestsForCheckIn', result as DatabaseResult<Array<Pick<GuestRow, 'id' | 'invite_token' | 'name' | 'category' | 'invited' | 'rsvp' | 'guest_count' | 'checked_in_at'>>>) || [];
+  return rows.map(row => ({
+    id: row.id,
+    ref: encodeInviteRef(row.invite_token),
+    name: row.name,
+    category: stringValue(row.category),
+    invited: Number(row.invited) || 2,
+    rsvp: row.rsvp === 'yes' || row.rsvp === 'no' ? row.rsvp : '',
+    guests: Number(row.guest_count) || 0,
+    checkedInAt: stringValue(row.checked_in_at)
+  }));
+}
+
 export async function callSupabase(action: string, payload: JsonRecord = {}) {
   const client = database();
-  const adminRef = (action === 'getGuestById' || action === 'checkIn') && stringValue(payload.guestId).startsWith('ref:');
+  const adminRef = (action === 'getGuestById' || action === 'checkIn' || action === 'undoCheckIn') && stringValue(payload.guestId).startsWith('ref:');
   const refToken = decodeInviteRef(adminRef ? stringValue(payload.guestId).slice(4) : payload.inviteKey);
   let resolvedInvited: number | undefined;
   let priorCheckedInAt = '';
@@ -330,6 +357,7 @@ export async function callSupabase(action: string, payload: JsonRecord = {}) {
       if (action === 'getGuest') return null;
       if (action === 'getGuestById') return null;
       if (action === 'checkIn') return false;
+      if (action === 'undoCheckIn') return { ok: false, id: '' };
       throw new Error('invalid invitation link');
     }
     if (row.invited !== undefined && row.invited !== null) resolvedInvited = Number(row.invited) || 1;
@@ -357,6 +385,15 @@ export async function callSupabase(action: string, payload: JsonRecord = {}) {
   if (action === 'listGuests') return listGuests();
   if (action === 'getGuest') return findGuest(stringValue(payload.inviteKey));
   if (action === 'getGuestById') return findGuestForCheckIn(stringValue(payload.guestId));
+  if (action === 'searchGuestsForCheckIn') return searchGuestsForCheckIn(stringValue(payload.query));
+  if (action === 'undoCheckIn') {
+    const id = stringValue(payload.guestId).replace(/-\d{8}$/, '');
+    if (!id) throw new Error('invalid guest code');
+    const result = await client.from('guests').update({ checked_in_at: null }).eq('id', id).select('id').maybeSingle();
+    const row = value(action, result as DatabaseResult<JsonRecord>);
+    if (!row) return { ok: false, id: '' };
+    return { ok: true, id: stringValue(row.id) };
+  }
   if (action === 'uploadImage') return uploadImage(payload);
   if (action === 'createAudioUpload') return createAudioUpload(payload);
   if (action === 'listAudioTracks') return listAudioTracks();

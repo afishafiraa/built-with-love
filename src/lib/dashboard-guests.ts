@@ -9,6 +9,7 @@ export type GuestStatusFilter =
   | 'all'
   | 'has-rsvp'
   | 'pending-rsvp'
+  | 'sent-pending-rsvp'
   | 'attending'
   | 'not-attending'
   | 'pending-sent'
@@ -47,6 +48,7 @@ export function filterGuests<T extends Pick<Guest, 'id' | 'inviteToken' | 'name'
       options.status === 'all'
       || (options.status === 'has-rsvp' && hasRsvp)
       || (options.status === 'pending-rsvp' && !hasRsvp)
+      || (options.status === 'sent-pending-rsvp' && !!g.waSentAt && !hasRsvp)
       || (options.status === 'attending' && g.rsvp === 'yes')
       || (options.status === 'not-attending' && g.rsvp === 'no')
       || (options.status === 'pending-sent' && !g.waSentAt)

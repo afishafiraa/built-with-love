@@ -14,7 +14,7 @@ import type { GuestSideFilter, GuestStatusFilter } from '../lib/dashboard-guests
 import { guestLink, slug } from '../lib/guest';
 import { encodeInviteRef } from '../../shared/invite-ref.mjs';
 import { copyText } from '../lib/clipboard';
-import { isValidWaNumber, waInviteText, waLink, waNumber, whatsAppTarget } from '../lib/whatsapp';
+import { isValidWaNumber, waInviteText, waLink, waNumber, waReminderText, whatsAppTarget } from '../lib/whatsapp';
 import { loadCached } from '../lib/config';
 import { mergeConfig } from '../config/invitation';
 import AdminGate from '../components/AdminGate';
@@ -370,6 +370,7 @@ function GuestManagementSections({ guests, cfg, onQr, onSaved }: {
   const [waNotice, setWaNotice] = useState('');
   const [waCopiedText, setWaCopiedText] = useState('');
   const [waLang, setWaLang] = useState<Lang>('id');
+  const [waKind, setWaKind] = useState<'invite' | 'reminder'>('invite');
 
   const [query, setQuery] = useState('');
   const [sideFilter, setSideFilter] = useState<GuestSideFilter>('all');
@@ -384,7 +385,11 @@ function GuestManagementSections({ guests, cfg, onQr, onSaved }: {
   const cpwCount = useMemo(() => guests.filter(g => g.category === 'Pihak CPW').length, [guests]);
 
   const currentWa = waQueue[waIndex] || null;
-  const currentWaText = currentWa ? waInviteText(currentWa.name, guestLink(location.origin, currentWa.name, currentWa.inviteToken), cfg, waLang) : '';
+  const currentWaText = currentWa
+    ? (waKind === 'reminder'
+      ? waReminderText(currentWa.name, guestLink(location.origin, currentWa.name, currentWa.inviteToken), cfg, waLang)
+      : waInviteText(currentWa.name, guestLink(location.origin, currentWa.name, currentWa.inviteToken), cfg, waLang))
+    : '';
 
   const visibleGuests = useMemo(
     () => filterGuests(guests, { query, side: sideFilter, status: statusFilter }),
@@ -405,6 +410,7 @@ function GuestManagementSections({ guests, cfg, onQr, onSaved }: {
     ['all', 'Semua'],
     ['has-rsvp', 'Sudah RSVP'],
     ['pending-rsvp', 'Belum RSVP'],
+    ['sent-pending-rsvp', 'Terkirim · Belum RSVP'],
     ['attending', 'Hadir'],
     ['not-attending', 'Tidak hadir'],
     ['pending-sent', 'Belum dikirim'],
@@ -414,6 +420,9 @@ function GuestManagementSections({ guests, cfg, onQr, onSaved }: {
 
   const startWaQueue = (items: Guest[]) => {
     if (!items.length) return;
+    const defaultReminder = statusFilter === 'sent-pending-rsvp'
+      || (items.length === 1 && !!items[0].waSentAt && items[0].rsvp !== 'yes' && items[0].rsvp !== 'no');
+    setWaKind(defaultReminder ? 'reminder' : 'invite');
     setWaQueue(items);
     setWaIndex(0);
     setWaOpened(false);
@@ -914,16 +923,29 @@ function GuestManagementSections({ guests, cfg, onQr, onSaved }: {
                 <AdminIcon name="close" size={16} />
               </button>
             </div>
-            <div role="group" aria-label="Bahasa pesan undangan" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-              {([['id', 'Bahasa Indonesia'], ['en', 'English']] as const).map(([language, labelText]) => (
-                <button key={language} type="button" disabled={waBusy} aria-pressed={waLang === language} onClick={() => {
-                  if (language === waLang) return;
-                  setWaLang(language);
-                  setWaOpened(false);
-                  setWaCopiedText('');
-                  setWaError('');
-                }} style={{ ...btn, minHeight: 34, padding: '6px 13px', background: waLang === language ? sage : 'transparent', borderColor: waLang === language ? sage : 'rgba(47,44,38,.2)', color: waLang === language ? paper : ink }}>{labelText}</button>
-              ))}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+              <div role="group" aria-label="Jenis pesan WhatsApp" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {([['invite', 'Undangan'], ['reminder', 'Pengingat RSVP']] as const).map(([kind, labelText]) => (
+                  <button key={kind} type="button" disabled={waBusy} aria-pressed={waKind === kind} onClick={() => {
+                    if (kind === waKind) return;
+                    setWaKind(kind);
+                    setWaOpened(false);
+                    setWaCopiedText('');
+                    setWaError('');
+                  }} style={{ ...btn, minHeight: 34, padding: '6px 12px', background: waKind === kind ? ink : 'transparent', borderColor: waKind === kind ? ink : 'rgba(47,44,38,.2)', color: waKind === kind ? paper : ink }}>{labelText}</button>
+                ))}
+              </div>
+              <div role="group" aria-label="Bahasa pesan undangan" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {([['id', 'ID'], ['en', 'EN']] as const).map(([language, labelText]) => (
+                  <button key={language} type="button" disabled={waBusy} aria-pressed={waLang === language} onClick={() => {
+                    if (language === waLang) return;
+                    setWaLang(language);
+                    setWaOpened(false);
+                    setWaCopiedText('');
+                    setWaError('');
+                  }} style={{ ...btn, minHeight: 34, padding: '6px 12px', background: waLang === language ? sage : 'transparent', borderColor: waLang === language ? sage : 'rgba(47,44,38,.2)', color: waLang === language ? paper : ink }}>{labelText}</button>
+                ))}
+              </div>
             </div>
             <div lang={waLang} aria-label="Isi pesan undangan" style={{ marginTop: 12, padding: 14, maxHeight: 210, overflowY: 'auto', whiteSpace: 'pre-wrap', background: '#F3EFE5', border: '1px solid rgba(47,44,38,.1)', borderRadius: 10, fontSize: 12.5, lineHeight: 1.6 }}>
               {currentWaText}

@@ -588,7 +588,6 @@ function EventLocation({ cfg, t, dateLabel, lang }: S & { dateLabel: string; lan
   return (
     <section id="events" tabIndex={-1} className="bl-sec ig-events" data-screen-label="Acara">
       <Events cfg={cfg} t={t} dateLabel={dateLabel} lang={lang} />
-      <Location cfg={cfg} t={t} />
     </section>
   );
 }
@@ -612,14 +611,12 @@ function Events({ cfg, t, dateLabel, lang }: S & { dateLabel: string; lang: Lang
     encodeURIComponent(title) +
     '&dates=' + cal(start) + '/' + cal(end) + '&location=' + q;
   const a = splitTime(cfg.akadTime), r = splitTime(cfg.resepsiTime);
-  const ceremony = (order: string, label: string, name: string, time: { hour: string; zone: string }) => (
+  const venueAddress = cfg.address?.trim() || [cfg.venue, cfg.city].filter(Boolean).join(', ');
+  const ceremony = (label: string, name: string, time: { hour: string; zone: string }) => (
     <div className="ig-ceremony">
-      <span className="ig-ceremony-order" aria-hidden="true">{order}</span>
-      <div>
-        <span className="ig-ceremony-label">{label}</span>
-        <h3>{name}</h3>
-        <p className="ig-ceremony-time">{time.hour} <span>{time.zone}</span></p>
-      </div>
+      <span className="ig-ceremony-label">{label}</span>
+      <h3>{name}</h3>
+      <p className="ig-ceremony-time">{time.hour} <span>{time.zone}</span></p>
     </div>
   );
 
@@ -633,15 +630,29 @@ function Events({ cfg, t, dateLabel, lang }: S & { dateLabel: string; lang: Lang
       <Countdown iso={cfg.dateISO} t={t} />
       <div className="ig-agenda">
         <time dateTime={cfg.dateISO} aria-label={dateLabel} className="ig-agenda-date">
-          <span>{dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' })}</span>
+          <span className="ig-agenda-date-side">
+            {dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' })}
+          </span>
           <strong>{dt.toLocaleDateString('en-GB', { day: '2-digit', timeZone: 'Asia/Jakarta' })}</strong>
-          <span className="ig-date-context"><span>{dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { month: 'long', timeZone: 'Asia/Jakarta' })}</span><span className="ig-date-year">{dt.toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'Asia/Jakarta' })}</span></span>
+          <span className="ig-agenda-date-side ig-date-context">
+            <span>{dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { month: 'long', timeZone: 'Asia/Jakarta' })}</span>
+            <span className="ig-date-year">{dt.toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'Asia/Jakarta' })}</span>
+          </span>
         </time>
-        {ceremony('I', t.akadLabel, t.akadName, a)}
-        {ceremony('II', t.resepsiLabel, t.resepsiName, r)}
+        {ceremony(t.akadLabel, t.akadName, a)}
+        <div className="ig-ceremony-divider" aria-hidden="true">◆</div>
+        {ceremony(t.resepsiLabel, t.resepsiName, r)}
         <div className="ig-agenda-venue">
-          <h3>{cfg.venue}</h3><p>{cfg.city}</p>
-          <a className="bl-btn ig-primary-action" href={calendarHref} target="_blank" rel="noopener noreferrer">{t.saveDate}</a>
+          <div className="ig-agenda-venue-kicker">{t.locKicker}</div>
+          <h3>{cfg.venue}</h3>
+          <p>{venueAddress}</p>
+          <div className="ig-map-frame">
+            <iframe src={'https://maps.google.com/maps?q=' + q + '&z=15&output=embed'} title={t.locKicker} width="480" height="240" style={{ width: '100%', height: '100%', border: 0 }} loading="lazy" referrerPolicy="no-referrer" />
+          </div>
+          <div className="ig-agenda-actions">
+            <a className="bl-btn ig-primary-action" href={calendarHref} target="_blank" rel="noopener noreferrer">{t.saveDate}</a>
+            <a className="bl-btn ig-secondary-action ig-agenda-map-btn" href={'https://www.google.com/maps/search/?api=1&query=' + q} target="_blank" rel="noopener noreferrer">{t.todayMap}</a>
+          </div>
         </div>
       </div>
     </div>
@@ -696,20 +707,6 @@ function Story({ cfg, t, lang }: S & { lang: Lang }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function Location({ cfg, t }: S) {
-  const q = encodeURIComponent(cfg.mapsQuery || cfg.venue + ', ' + cfg.city);
-  return (
-    <div className="ig-location">
-      <Kicker color={CARD}>{t.locKicker}</Kicker>
-      <p>{cfg.address || [cfg.venue, cfg.city].filter(Boolean).join(', ')}</p>
-      <div className="ig-map-frame">
-        <iframe src={'https://maps.google.com/maps?q=' + q + '&z=15&output=embed'} title={t.locKicker} width="480" height="240" style={{ width: '100%', height: '100%', border: 0 }} loading="lazy" referrerPolicy="no-referrer" />
-      </div>
-      <a className="bl-btn ig-secondary-action ig-map-action" href={'https://www.google.com/maps/search/?api=1&query=' + q} target="_blank" rel="noopener noreferrer">{t.todayMap}</a>
-    </div>
   );
 }
 
